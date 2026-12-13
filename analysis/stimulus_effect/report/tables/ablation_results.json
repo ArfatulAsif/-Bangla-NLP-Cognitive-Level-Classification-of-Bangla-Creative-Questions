@@ -1,0 +1,189 @@
+{
+  "H_Y_bits": 1.9948635066938345,
+  "mcnemar": {
+    "sq_slot vs q_slot": {
+      "a_only_correct": 31,
+      "b_only_correct": 26,
+      "p_value": 0.5966417603730826
+    },
+    "sq vs q": {
+      "a_only_correct": 67,
+      "b_only_correct": 49,
+      "p_value": 0.11408316540850252
+    },
+    "sq_slot vs shufs_q_slot": {
+      "a_only_correct": 35,
+      "b_only_correct": 31,
+      "p_value": 0.7122308826373509
+    },
+    "q_slot vs q": {
+      "a_only_correct": 116,
+      "b_only_correct": 20,
+      "p_value": 1.2245370051970576e-17
+    }
+  },
+  "mcnemar_noncanonical": {
+    "sq_slot vs q_slot": {
+      "a_only_correct": 18,
+      "b_only_correct": 11,
+      "p_value": 0.26493089646101
+    },
+    "sq vs q": {
+      "a_only_correct": 15,
+      "b_only_correct": 11,
+      "p_value": 0.557197093963623
+    },
+    "sq_slot vs shufs_q_slot": {
+      "a_only_correct": 27,
+      "b_only_correct": 6,
+      "p_value": 0.0003240634687244892
+    },
+    "q_slot vs q": {
+      "a_only_correct": 9,
+      "b_only_correct": 10,
+      "p_value": 1.0
+    }
+  },
+  "summary": [
+    {
+      "setting": "q",
+      "macro_f1": 0.9393128020616262,
+      "macro_f1_sd": NaN,
+      "accuracy": 0.9397668393782384,
+      "accuracy_sd": NaN,
+      "v_info_bits": 1.7202783490610067,
+      "v_info_sd": NaN,
+      "v_info_bits_raw": 1.682300206561083,
+      "temperature": 1.3878917496361287,
+      "noncanonical_accuracy": 0.5213675213675214,
+      "n_seeds": 1
+    },
+    {
+      "setting": "sq",
+      "macro_f1": 0.9452387311779991,
+      "macro_f1_sd": NaN,
+      "accuracy": 0.9455958549222798,
+      "accuracy_sd": NaN,
+      "v_info_bits": 1.727391120333666,
+      "v_info_sd": NaN,
+      "v_info_bits_raw": 1.6448800231409018,
+      "temperature": 1.6527678218482507,
+      "noncanonical_accuracy": 0.5555555555555556,
+      "n_seeds": 1
+    },
+    {
+      "setting": "q_slot",
+      "macro_f1": 0.9707546438483223,
+      "macro_f1_sd": NaN,
+      "accuracy": 0.9708549222797928,
+      "accuracy_sd": NaN,
+      "v_info_bits": 1.8598619814109747,
+      "v_info_sd": NaN,
+      "v_info_bits_raw": 1.838985290665621,
+      "temperature": 1.3764071332845926,
+      "noncanonical_accuracy": 0.5128205128205128,
+      "n_seeds": 1
+    },
+    {
+      "setting": "shufs_q_slot",
+      "macro_f1": 0.9711454617661539,
+      "macro_f1_sd": NaN,
+      "accuracy": 0.971178756476684,
+      "accuracy_sd": NaN,
+      "v_info_bits": 1.8767082954835836,
+      "v_info_sd": NaN,
+      "v_info_bits_raw": 1.873768490095133,
+      "temperature": 1.1091454705974655,
+      "noncanonical_accuracy": 0.39316239316239315,
+      "n_seeds": 1
+    },
+    {
+      "setting": "sq_slot",
+      "macro_f1": 0.9724016905455104,
+      "macro_f1_sd": NaN,
+      "accuracy": 0.9724740932642487,
+      "accuracy_sd": NaN,
+      "v_info_bits": 1.857114654321665,
+      "v_info_sd": NaN,
+      "v_info_bits_raw": 1.8124572004270498,
+      "temperature": 1.5661612158969214,
+      "noncanonical_accuracy": 0.5726495726495726,
+      "n_seeds": 1
+    }
+  ],
+  "contrasts": [
+    {
+      "contrast": "question given slot  [CE(slot) - CE(q_slot)]",
+      "bits": 0.056461421679574,
+      "ci_lo": 0.033951257933200606,
+      "ci_hi": 0.0809628444633646,
+      "% of H(Y)": 2.8303400954559406
+    },
+    {
+      "contrast": "stimulus given question  [CE(q) - CE(sq)]",
+      "bits": 0.007112773135304451,
+      "ci_lo": -0.01217678405434663,
+      "ci_hi": 0.028182570182659815,
+      "% of H(Y)": 0.3565543763489227
+    },
+    {
+      "contrast": "stimulus given question+slot  [CE(q_slot) - CE(sq_slot)]",
+      "bits": -0.002747327322140336,
+      "ci_lo": -0.02009510080427866,
+      "ci_hi": 0.013744226542391645,
+      "% of H(Y)": -0.13772006520353813
+    },
+    {
+      "contrast": "matched vs mismatched stimulus  [CE(shufs_q_slot) - CE(sq_slot)]",
+      "bits": -0.019593648612499237,
+      "ci_lo": -0.03849570790311464,
+      "ci_hi": -0.0028825453093021805,
+      "% of H(Y)": -0.9822049752653282
+    },
+    {
+      "contrast": "slot given question  [CE(q) - CE(q_slot)]",
+      "bits": 0.13958363234996796,
+      "ci_lo": 0.10992286682230393,
+      "ci_hi": 0.17311212532296916,
+      "% of H(Y)": 6.997152029779992
+    }
+  ],
+  "contrasts_raw": [
+    {
+      "contrast": "question given slot  [CE(slot) - CE(q_slot)]",
+      "bits": 0.03558472413014435,
+      "ci_lo": 0.008372120913753226,
+      "ci_hi": 0.06304468201766888,
+      "% of H(Y)": 1.78381748980512
+    },
+    {
+      "contrast": "stimulus given question  [CE(q) - CE(sq)]",
+      "bits": -0.037420209497213364,
+      "ci_lo": -0.0684900986752422,
+      "ci_hi": -0.0031884289136791854,
+      "% of H(Y)": -1.8758280640078149
+    },
+    {
+      "contrast": "stimulus given question+slot  [CE(q_slot) - CE(sq_slot)]",
+      "bits": -0.026528088375926018,
+      "ci_lo": -0.054013457133974256,
+      "ci_hi": -0.001499081518376561,
+      "% of H(Y)": -1.3298197238512854
+    },
+    {
+      "contrast": "matched vs mismatched stimulus  [CE(shufs_q_slot) - CE(sq_slot)]",
+      "bits": -0.06131128594279289,
+      "ci_lo": -0.08886309942227638,
+      "ci_hi": -0.033810937465941236,
+      "% of H(Y)": -3.073457694577134
+    },
+    {
+      "contrast": "slot given question  [CE(q) - CE(q_slot)]",
+      "bits": 0.15668506920337677,
+      "ci_lo": 0.11455789706264292,
+      "ci_hi": 0.2029676242943325,
+      "% of H(Y)": 7.854425562331183
+    }
+  ],
+  "calibration": "per-run temperature scaling fitted on the validation split"
+}

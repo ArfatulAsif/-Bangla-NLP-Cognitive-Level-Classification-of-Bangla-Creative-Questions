@@ -177,6 +177,15 @@ By true level:
 | C3 | 0.002 | 0.000 | 0.035 |
 | C4 | 0.995 | 0.996 | 0.036 |
 
+Per slot: mean question–stimulus word overlap, share of questions that cite the stimulus, and share with an open gate:
+
+| slot | overlap ratio | cites stimulus | gate open (g>0.5) |
+|---|---|---|---|
+| ka | 0.054 | 0.016 | 0.000 |
+| kha | 0.067 | 0.005 | 0.000 |
+| ga | 0.210 | 0.756 | 0.001 |
+| gha | 0.188 | 0.758 | 1.000 |
+
 Share of items whose gate is open (g > 0.5), by slot (rows) and true level (columns):
 
 | slot | C1 | C2 | C3 | C4 |
@@ -209,7 +218,7 @@ Questions that explicitly reference the stimulus vs not:
 | no explicit reference | 0.100 | 0.001 | 1903 |
 | refers to stimulus | 0.492 | 0.003 | 1185 |
 
-Pearson correlation between gate and question-stimulus lexical overlap: **0.217**.
+Pearson correlation between gate and question-stimulus lexical overlap: **0.217** (the ঘ-slot indicator alone correlates with overlap at 0.217).
 
 Examples (গ/ঘ items) with the stimulus tokens the question attends to most:
 

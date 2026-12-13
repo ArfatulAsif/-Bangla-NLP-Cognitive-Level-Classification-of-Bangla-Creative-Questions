@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from modeling.common.metrics import core_metrics, mcnemar_test
-from utils.constants import LABELS, SUBJECT_ORDER
+from utils.constants import LABEL2ID, LABELS, SUBJECT_ORDER
 from utils.io import get_logger, md_table, save_json
 from utils.paths import EVALUATION_REPORT_DIR, MODELING_DIR, ensure_dir, rel
 from utils.plot_style import (CATEGORICAL, GRAY, MUTED, SEQ_CMAP, TEXT, TEXT_2, apply_style,
@@ -118,6 +118,10 @@ def significance(models: list[dict], lb: pd.DataFrame, setting: str) -> pd.DataF
         if pb is None or po is None:
             continue
         j = pb.merge(po[["item_id", "pred"]], on="item_id", suffixes=("_a", "_b"))
+        # saved predictions hold label strings ("C1".."C4"); the F1 helper scores integer classes 0..3
+        for c in ("true", "pred_a", "pred_b"):
+            if j[c].dtype == object:
+                j[c] = j[c].map(LABEL2ID)
         mc = mcnemar_test(j["true"], j["pred_a"], j["pred_b"])
         lo, hi = paired_bootstrap_diff(j["true"], j["pred_a"], j["pred_b"], j["qid"])
         rows.append({"best": best["name"], "vs": m["name"], "n": len(j),
@@ -282,7 +286,7 @@ def fig_setting_gain(lb: pd.DataFrame, path):
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("Test macro-F1")
     ax.set_title("What each input adds: macro-F1 by input setting")
-    ax.legend(loc="lower right", fontsize=8)
+    ax.legend(loc="upper left", fontsize=8, frameon=False)  # top-left is empty: every model scores > 0.91 with the slot
     return savefig(fig, path)
 
 

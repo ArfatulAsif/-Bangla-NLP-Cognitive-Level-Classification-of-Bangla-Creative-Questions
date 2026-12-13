@@ -13,7 +13,7 @@ No single method can answer these, so the study triangulates **seven complementa
 |---|---|---|---|
 | 1 | held-out mutual information per factor | how much each factor alone tells about the level | Cover & Thomas (2006) |
 | 2 | V-usable information + Shapley decomposition | unique share of slot / question / stimulus / metadata | Xu et al. (2020); Ethayarajh et al. (2022) |
-| 3 | seed-replicated BanglaBERT ablation + placebo stimulus | what a SOTA encoder gains from the stimulus | Bhattacharjee et al. (2022) |
+| 3 | BanglaBERT input ablation + placebo stimulus | what a SOTA encoder gains from the stimulus | Bhattacharjee et al. (2022) |
 | 4 | matched-question natural experiment | do human labels change when only the stimulus changes | — |
 | 5 | cluster-robust logistic regression | which stimulus properties are associated with level shifts | Cameron & Miller (2015) |
 | 6 | counterfactual stimulus interventions | how stimulus edits move model predictions | Kaushik et al. (2020) |
@@ -23,7 +23,7 @@ No single method can answer these, so the study triangulates **seven complementa
 
 **Answer (Q1).** The cognitive level is determined almost entirely by *what the question asks* — the slot in the creative-question template and the question-type cue (কী / কে → C1, বলতে কী বোঝ → C2, উদ্দীপকের … ব্যাখ্যা করো → C3, মূল্যায়ন করো / তুমি কি একমত → C4). Once the slot and the question are known, the stimulus content adds 0.38% of the label entropy — a **negligible** effect. Even in slot গ, where items do depart from the template (C2 instead of C3), neither the question type (4.9% of the remaining entropy) nor an explicit reference to the scenario (3.0%) explains the departure; the subject explains 32.3%. The residual variation is a subject-specific annotation convention (most visibly in Bangladesh & Global Studies and Business), not an effect of the stimulus.
 
-**Answer (Q2).** In the human labels, the same question paired with a different stimulus of the same subject keeps its level in 97.8% of cases, and the size of the stimulus difference does not matter. The few stimulus properties with a measurable association — person-centred and quoted-speech scenarios slightly lower the odds of C3 in গ; longer and data-bearing stimuli slightly raise the odds of C2 in খ — have odds ratios within 0.86–1.43 per SD, an order of magnitude weaker than subject effects. In short, a change in the stimulus changes the level only at the margin and only in the variable slots (খ, গ); level changes across creative questions are driven by the question wording and by subject conventions.
+**Answer (Q2).** Editing the stimulus of a trained model changes between 0.0% and 7.7% of its predictions; removing the stimulus shifts predictions in no consistent direction (the sign differs between models). The changes are concentrated in slot গ (ga) (10.0% mean flip rate) and are almost absent in ক (ka) (0.1%). Most of them (110 of 183 for BanglaBERT with slot) turn a C2 prediction back into the template level C3: the matching scenario is what lets the model keep a template-breaking C2 label. In the human labels, the same question paired with a different stimulus of the same subject keeps its level in 97.8% of cases, and the size of the stimulus difference does not matter. The few stimulus properties with a measurable association — person-centred and quoted-speech scenarios slightly lower the odds of C3 in গ; longer and data-bearing stimuli slightly raise the odds of C2 in খ — have odds ratios within 0.86–1.43 per SD, an order of magnitude weaker than subject effects, and only one of them (quoted speech in গ) survives Holm correction for multiple testing. In short, a change in the stimulus changes the level only at the margin and only in the variable slots (খ, গ); level changes across creative questions are driven by the question wording and by subject conventions.
 
 ## 1. How much does the question form alone determine the level?
 
@@ -137,11 +137,72 @@ Mean pointwise stimulus gain (bits; positive = the stimulus made the true level 
 | AGR | 0.0001 | -0.0021 | -0.0017 | 0.0002 |
 | ISL | -0.0003 | -0.0016 | 0.0007 | 0.0000 |
 
-## 3. Input ablation with the strongest Bangla encoder (BanglaBERT, 3 seeds)
+## 3. Input ablation with the strongest Bangla encoder (BanglaBERT)
 
-**Method.** BanglaBERT is fine-tuned with identical hyper-parameters on different *views* of each item: question only (`q`), question+slot (`q_slot`), stimulus+question (`sq`), stimulus+question+slot (`sq_slot`), stimulus+slot without the question (`s_slot`), and two **placebo controls** in which every item receives the stimulus of a *different* creative question of the same subject (`shufs_q`, `shufs_q_slot`). The placebo keeps the input length, vocabulary and subject cues of a real stimulus but breaks its link to the question, so `sq_slot − shufs_q_slot` isolates the information in the *matching* stimulus. Main settings use seeds 42/43/44.
+**Method.** BanglaBERT is fine-tuned with identical hyper-parameters on different *views* of each item: question only (`q`), question+slot (`q_slot`), stimulus+question (`sq`) and stimulus+question+slot (`sq_slot`), plus a **placebo control** (`shufs_q_slot`) in which every item receives the stimulus of a *different* creative question of the same subject. The placebo keeps the input length, vocabulary and subject cues of a real stimulus but breaks its link to the question, so `sq_slot − shufs_q_slot` isolates the information in the *matching* stimulus. To keep GPU time small, each setting is trained once (seed 42; the four main runs are the m06 BanglaBERT runs), so the uncertainty shown is the cluster bootstrap over test items, not over training seeds. `--full` adds seeds 43/44 and the `s_slot`/`shufs_q` controls. Cross-entropies are computed after per-run **temperature scaling** fitted on the validation split (Guo et al., 2017): single fine-tuning runs differ in how over-confident they are, and without calibration a CE difference between two runs measures calibration rather than information (the raw, uncalibrated contrasts are in `tables/ablation_information_contrasts_raw.csv`).
 
-> *Not yet available — run `python -m analysis.stimulus_effect.transformer_ablation` to produce the ablation results.*
+| setting | macro_f1 | macro_f1_sd | accuracy | accuracy_sd | v_info_bits | v_info_sd | v_info_bits_raw | temperature | noncanonical_accuracy | n_seeds |
+|---|---|---|---|---|---|---|---|---|---|---|
+| q | 0.9393 |  | 0.9398 |  | 1.7203 |  | 1.6823 | 1.3879 | 0.5214 | 1 |
+| sq | 0.9452 |  | 0.9456 |  | 1.7274 |  | 1.6449 | 1.6528 | 0.5556 | 1 |
+| q_slot | 0.9708 |  | 0.9709 |  | 1.8599 |  | 1.8390 | 1.3764 | 0.5128 | 1 |
+| shufs_q_slot | 0.9711 |  | 0.9712 |  | 1.8767 |  | 1.8738 | 1.1091 | 0.3932 | 1 |
+| sq_slot | 0.9724 |  | 0.9725 |  | 1.8571 |  | 1.8125 | 1.5662 | 0.5726 | 1 |
+
+![ablation settings](figures/ablation_settings.png)
+
+**Conditional V-information contrasts** (per-item log-probabilities; 95% cluster-bootstrap CI):
+
+| contrast | bits | ci_lo | ci_hi | % of H(Y) |
+|---|---|---|---|---|
+| question given slot  [CE(slot) - CE(q_slot)] | 0.0565 | 0.0340 | 0.0810 | 2.8303 |
+| stimulus given question  [CE(q) - CE(sq)] | 0.0071 | -0.0122 | 0.0282 | 0.3566 |
+| stimulus given question+slot  [CE(q_slot) - CE(sq_slot)] | -0.0027 | -0.0201 | 0.0137 | -0.1377 |
+| matched vs mismatched stimulus  [CE(shufs_q_slot) - CE(sq_slot)] | -0.0196 | -0.0385 | -0.0029 | -0.9822 |
+| slot given question  [CE(q) - CE(q_slot)] | 0.1396 | 0.1099 | 0.1731 | 6.9972 |
+
+![information contrasts](figures/ablation_information_contrasts.png)
+
+Exact McNemar tests on paired predictions (`a_only_correct` = items only the first setting gets right):
+
+| comparison | a_only_correct | b_only_correct | p_value |
+|---|---|---|---|
+| sq_slot vs q_slot | 31 | 26 | 0.5966 |
+| sq vs q | 67 | 49 | 0.1141 |
+| sq_slot vs shufs_q_slot | 35 | 31 | 0.7122 |
+| q_slot vs q | 116 | 20 | 1.225e-17 |
+
+The same tests on the template-breaking (non-canonical) test items only:
+
+| comparison | a_only_correct | b_only_correct | p_value |
+|---|---|---|---|
+| sq_slot vs q_slot | 18 | 11 | 0.2649 |
+| sq vs q | 15 | 11 | 0.5572 |
+| sq_slot vs shufs_q_slot | 27 | 6 | 0.0003241 |
+| q_slot vs q | 9 | 10 | 1 |
+
+**Reading.** Adding the stimulus changes macro-F1 by +0.0016 when the slot is known and by +0.0059 when it is not. Neither change is significant (McNemar p = 0.60 and 0.11). In calibrated cross-entropy the stimulus adds -0.0027 bits [-0.0201, +0.0137] once question and slot are known, indistinguishable from zero. With a random same-subject stimulus instead of the true one (`shufs_q_slot`) macro-F1 is 0.9711, against 0.9724 with the true stimulus (McNemar p = 0.71). Overall the placebo model is even slightly better calibrated (-0.0196 bits [-0.0385, -0.0029] for the true stimulus): trained on random stimuli, it learns to ignore them and leans harder on slot and question, which is the better bet for the 96% of items that follow the template. The template-breaking items show where the stimulus content does matter: there the true-stimulus model is right on 27 items the placebo model gets wrong and wrong on 6 it gets right (p = 0.0003). Against no stimulus at all the split is 18 vs 11 (p = 0.26). So the model does read the scenario on exactly the items that depart from the template, and a *mismatched* scenario misleads it there, but the matching scenario is not reliably better than none: the stimulus content can cost accuracy more readily than it adds it.
+
+Mean pointwise V-information gain of the stimulus, log₂ p_sq_slot(y) − log₂ p_q_slot(y), by subject × slot (bits):
+
+| subject | ka | kha | ga | gha |
+|---|---|---|---|---|
+| BGS | -0.0001 | -0.0485 | -0.0256 | -0.0010 |
+| BAN | 0.0001 | -0.0039 | -0.0021 | -0.0006 |
+| BUS | 0.0001 | -0.0189 | -0.0124 | -0.0000 |
+| CIV | 0.0001 | 0.0338 | 0.0473 | -0.0021 |
+| HOM | 0.0002 | -0.5453 | -0.0252 | -0.0021 |
+| AGR | 0.0001 | 0.2578 | 0.4622 | -0.0015 |
+| ISL | 0.0002 | 0.0776 | 0.3742 | -0.0022 |
+
+By canonical status:
+
+| is_canonical | mean | count |
+|---|---|---|
+| non-canonical | -0.0219 | 117 |
+| canonical | -0.0020 | 2971 |
+
+![pointwise stimulus gain](figures/pointwise_stimulus_gain.png)
 
 ## 4. Natural experiment: the same question under different stimuli
 
@@ -206,19 +267,182 @@ Disagreement by stimulus-similarity band:
 
 ![odds ratios](figures/stimulus_property_forest.png)
 
-**Reading.** Of the stimulus/overlap properties, 4 of 16 coefficients are significant at 5%: `s_has_person` in গ (ga): OR 0.86 [0.78, 0.95]; `s_has_quote` in গ (ga): OR 0.86 [0.79, 0.94]; `s_n_words` in খ (kha): OR 1.32 [1.07, 1.64]; `s_has_table_or_data` in খ (kha): OR 1.43 [1.03, 1.98]. These effects are modest (odds ratios close to 1 per SD) compared with the subject fixed effects, whose odds ratios range from 0.006 to 0.75.
+**Reading.** Of the stimulus/overlap properties, 4 of 16 coefficients are significant at 5%: `s_has_person` in গ (ga): OR 0.86 [0.78, 0.95]; `s_has_quote` in গ (ga): OR 0.86 [0.79, 0.94]; `s_n_words` in খ (kha): OR 1.32 [1.07, 1.64]; `s_has_table_or_data` in খ (kha): OR 1.43 [1.03, 1.98]. After Holm correction across these 16 tests, only `s_has_quote` in গ (ga) remains significant. These effects are modest (odds ratios close to 1 per SD) compared with the subject fixed effects, whose odds ratios range from 0.006 to 0.75.
 
 ## 6. Counterfactual stimulus interventions (how changes in the stimulus change the predicted level)
 
 **Method.** For trained stimulus-aware models (BanglaBERT `sq`, BanglaBERT `sq_slot`, and the proposed SAGT) we hold every test question fixed and *edit only its stimulus*: remove it (`empty`), replace it with another stimulus from the same subject (`swap_same_subj`) or from a different subject (`swap_other_subj`), keep only the first 75/50/25% of its words (`truncate_*`, a dose-response curve), or delete the words it shares with the question (`deanchor`, cutting the explicit question→scenario link). We measure the prediction flip rate (cluster-bootstrap CI), the shift of the expected level E[level] = Σ k·p(Ck), the Jensen–Shannon divergence between predicted distributions, and level-transition matrices.
 
-> *Not yet available — run `python -m analysis.stimulus_effect.counterfactual_stimulus` to produce the counterfactual results.*
+| model | intervention | accuracy | macro_f1 | flip_rate | flip_ci_lo | flip_ci_hi | mean_level_shift | mean_abs_level_shift | mean_js_divergence | up_shift_rate | down_shift_rate | mean_gate |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| BanglaBERT-sq | original | 0.9456 | 0.9452 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |  |
+| BanglaBERT-sq | empty | 0.9142 | 0.9121 | 0.0657 | 0.0573 | 0.0742 | -0.0172 | 0.0689 | 0.0503 | 0.0227 | 0.0431 |  |
+| BanglaBERT-sq | swap_same_subj | 0.9028 | 0.8992 | 0.0722 | 0.0638 | 0.0813 | -0.0575 | 0.0742 | 0.0597 | 0.0087 | 0.0635 |  |
+| BanglaBERT-sq | swap_other_subj | 0.8996 | 0.8960 | 0.0767 | 0.0682 | 0.0858 | -0.0613 | 0.0808 | 0.0651 | 0.0097 | 0.0670 |  |
+| BanglaBERT-sq | truncate_75 | 0.9437 | 0.9432 | 0.0094 | 0.0062 | 0.0131 | 0.0015 | 0.0095 | 0.0032 | 0.0062 | 0.0032 |  |
+| BanglaBERT-sq | truncate_50 | 0.9430 | 0.9425 | 0.0155 | 0.0107 | 0.0204 | 0.0016 | 0.0151 | 0.0061 | 0.0100 | 0.0055 |  |
+| BanglaBERT-sq | truncate_25 | 0.9381 | 0.9373 | 0.0243 | 0.0188 | 0.0298 | -0.0005 | 0.0261 | 0.0141 | 0.0120 | 0.0123 |  |
+| BanglaBERT-sq | deanchor | 0.9229 | 0.9213 | 0.0421 | 0.0353 | 0.0492 | -0.0387 | 0.0437 | 0.0353 | 0.0029 | 0.0392 |  |
+| BanglaBERT-sq_slot | original | 0.9725 | 0.9724 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |  |
+| BanglaBERT-sq_slot | empty | 0.9696 | 0.9696 | 0.0165 | 0.0130 | 0.0212 | 0.0068 | 0.0159 | 0.0113 | 0.0123 | 0.0042 |  |
+| BanglaBERT-sq_slot | swap_same_subj | 0.9696 | 0.9694 | 0.0191 | 0.0149 | 0.0233 | 0.0062 | 0.0194 | 0.0148 | 0.0123 | 0.0068 |  |
+| BanglaBERT-sq_slot | swap_other_subj | 0.9637 | 0.9636 | 0.0236 | 0.0183 | 0.0290 | 0.0097 | 0.0239 | 0.0191 | 0.0165 | 0.0071 |  |
+| BanglaBERT-sq_slot | truncate_75 | 0.9722 | 0.9721 | 0.0049 | 0.0027 | 0.0071 | -0.0007 | 0.0045 | 0.0017 | 0.0019 | 0.0029 |  |
+| BanglaBERT-sq_slot | truncate_50 | 0.9705 | 0.9705 | 0.0078 | 0.0049 | 0.0113 | -0.0001 | 0.0073 | 0.0038 | 0.0039 | 0.0039 |  |
+| BanglaBERT-sq_slot | truncate_25 | 0.9679 | 0.9679 | 0.0110 | 0.0074 | 0.0151 | 0.0022 | 0.0115 | 0.0074 | 0.0068 | 0.0042 |  |
+| BanglaBERT-sq_slot | deanchor | 0.9741 | 0.9741 | 0.0036 | 0.0016 | 0.0058 | -0.0001 | 0.0032 | 0.0010 | 0.0023 | 0.0013 |  |
+| SAGT-sq_slot | original | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2502 |
+| SAGT-sq_slot | empty | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | -0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2499 |
+| SAGT-sq_slot | swap_same_subj | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2503 |
+| SAGT-sq_slot | swap_other_subj | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2503 |
+| SAGT-sq_slot | truncate_75 | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | -0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2502 |
+| SAGT-sq_slot | truncate_50 | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | -0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2502 |
+| SAGT-sq_slot | truncate_25 | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | -0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2502 |
+| SAGT-sq_slot | deanchor | 0.9709 | 0.9707 | 0.0000 | 0.0000 | 0.0000 | -0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2502 |
+
+![counterfactual effects](figures/counterfactual_effects.png)
+
+![flip rate by slot](figures/counterfactual_flip_by_slot.png)
+
+![dose response](figures/counterfactual_dose_response.png)
+
+![transitions](figures/counterfactual_transitions.png)
+
+Flip rate by slot:
+
+| model | intervention | ka | kha | ga | gha |
+|---|---|---|---|---|---|
+| BanglaBERT-sq | empty | 0.0078 | 0.0350 | 0.2021 | 0.0181 |
+| BanglaBERT-sq | swap_other_subj | 0.0052 | 0.0233 | 0.2552 | 0.0233 |
+| BanglaBERT-sq | swap_same_subj | 0.0000 | 0.0272 | 0.2461 | 0.0155 |
+| BanglaBERT-sq_slot | empty | 0.0000 | 0.0130 | 0.0531 | 0.0000 |
+| BanglaBERT-sq_slot | swap_other_subj | 0.0000 | 0.0142 | 0.0803 | 0.0000 |
+| BanglaBERT-sq_slot | swap_same_subj | 0.0000 | 0.0155 | 0.0609 | 0.0000 |
+| SAGT-sq_slot | empty | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| SAGT-sq_slot | swap_other_subj | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| SAGT-sq_slot | swap_same_subj | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+
+Most frequent level transitions caused by each intervention (top 3):
+
+| model | intervention | from | to | n |
+|---|---|---|---|---|
+| BanglaBERT-sq | swap_other_subj | C3 | C2 | 187 |
+| BanglaBERT-sq | swap_same_subj | C3 | C2 | 177 |
+| BanglaBERT-sq | empty | C3 | C2 | 128 |
+| BanglaBERT-sq | deanchor | C3 | C2 | 116 |
+| BanglaBERT-sq_slot | swap_other_subj | C2 | C3 | 45 |
+| BanglaBERT-sq | truncate_25 | C3 | C2 | 33 |
+| BanglaBERT-sq_slot | swap_same_subj | C2 | C3 | 33 |
+| BanglaBERT-sq_slot | empty | C2 | C3 | 32 |
+| BanglaBERT-sq | empty | C1 | C2 | 24 |
+| BanglaBERT-sq | empty | C2 | C3 | 21 |
+| BanglaBERT-sq_slot | truncate_25 | C2 | C3 | 18 |
+| BanglaBERT-sq_slot | swap_other_subj | C3 | C2 | 17 |
+| BanglaBERT-sq | truncate_50 | C3 | C2 | 15 |
+| BanglaBERT-sq | truncate_25 | C3 | C4 | 14 |
+| BanglaBERT-sq_slot | swap_same_subj | C3 | C2 | 14 |
+| BanglaBERT-sq | swap_same_subj | C2 | C1 | 12 |
+| BanglaBERT-sq | truncate_25 | C2 | C3 | 12 |
+| BanglaBERT-sq | swap_other_subj | C1 | C2 | 12 |
+| BanglaBERT-sq | truncate_50 | C2 | C3 | 11 |
+| BanglaBERT-sq | swap_same_subj | C3 | C4 | 10 |
+| BanglaBERT-sq | truncate_50 | C1 | C2 | 10 |
+| BanglaBERT-sq | swap_other_subj | C3 | C4 | 10 |
+| BanglaBERT-sq_slot | truncate_50 | C2 | C3 | 10 |
+| BanglaBERT-sq | deanchor | C3 | C4 | 9 |
+| BanglaBERT-sq_slot | empty | C3 | C2 | 9 |
+| BanglaBERT-sq | truncate_75 | C3 | C2 | 8 |
+| BanglaBERT-sq | truncate_75 | C2 | C3 | 7 |
+| BanglaBERT-sq_slot | deanchor | C2 | C3 | 7 |
+| BanglaBERT-sq_slot | swap_same_subj | C2 | C1 | 7 |
+| BanglaBERT-sq_slot | truncate_25 | C3 | C2 | 7 |
+| BanglaBERT-sq_slot | truncate_50 | C2 | C1 | 7 |
+| BanglaBERT-sq_slot | truncate_75 | C2 | C3 | 6 |
+| BanglaBERT-sq_slot | swap_other_subj | C1 | C2 | 6 |
+| BanglaBERT-sq_slot | truncate_75 | C3 | C2 | 6 |
+| BanglaBERT-sq_slot | empty | C1 | C2 | 6 |
+| BanglaBERT-sq_slot | truncate_25 | C2 | C1 | 6 |
+| BanglaBERT-sq | truncate_75 | C3 | C4 | 6 |
+| BanglaBERT-sq_slot | truncate_50 | C3 | C2 | 5 |
+| BanglaBERT-sq_slot | deanchor | C3 | C2 | 4 |
+| BanglaBERT-sq | deanchor | C4 | C2 | 3 |
+| BanglaBERT-sq_slot | truncate_75 | C2 | C1 | 3 |
+
+**Reading.** The largest effect of any stimulus edit is a 7.7% flip rate (BanglaBERT-sq, `swap_other_subj`). SAGT-sq_slot does not change a single prediction under any edit, not even when the stimulus is removed. Knowing the slot makes BanglaBERT much less sensitive to its stimulus: the largest flip rate is 7.7% without the slot marker and 2.4% with it. Removing the stimulus shifts the expected level by -0.017 (without slot) and +0.007 (with slot) levels, i.e. it has no consistent direction. For BanglaBERT-sq_slot the flips concentrate in slot গ (ga) (6.5% averaged over removal and swaps) and are rarest in ক (ka) (0.0%). 97% of all flips move the prediction to an adjacent level. For BanglaBERT-sq_slot, 110 of the 183 flips caused by removing or swapping the stimulus turn a C2 prediction into C3, the template level of গ: without its own scenario the model falls back on the template, so the true stimulus is what supports a template-breaking C2 prediction for some গ items.
 
 ## 7. Where does the model look? (Integrated Gradients)
 
-**Method.** Integrated Gradients (Sundararajan et al., 2017) on the input embeddings of the BanglaBERT cross-encoders, from a [PAD] baseline, 32 Riemann steps, for the predicted class; all non-canonical test items plus a stratified sample of canonical items. We report the share of total |attribution| on the slot marker, the question tokens and the stimulus tokens.
+**Method.** Integrated Gradients (Sundararajan et al., 2017) on the input embeddings of the BanglaBERT cross-encoders, from a [PAD] baseline (special tokens kept), for the logit of the predicted class, with a 64-step trapezoidal path integral; all non-canonical test items plus a stratified sample of canonical items. We report the share of total |attribution| on the slot marker, the question tokens and the stimulus tokens, the attribution per token, and the signed (net) evidence per segment.
 
-> *Not yet available — run `python -m analysis.stimulus_effect.attribution` to produce the attribution results.*
+| setting | slot | share_slot | share_question | share_stimulus |
+|---|---|---|---|---|
+| sq | ga | 0.000 | 0.510 | 0.490 |
+| sq | gha | 0.000 | 0.601 | 0.399 |
+| sq | ka | 0.000 | 0.247 | 0.753 |
+| sq | kha | 0.000 | 0.456 | 0.544 |
+| sq_slot | ga | 0.084 | 0.447 | 0.469 |
+| sq_slot | gha | 0.412 | 0.290 | 0.298 |
+| sq_slot | ka | 0.196 | 0.326 | 0.478 |
+| sq_slot | kha | 0.238 | 0.303 | 0.458 |
+
+![IG shares](figures/ig_attribution_shares.png)
+
+By canonical status:
+
+| setting | is_canonical | share_question | share_stimulus |
+|---|---|---|---|
+| sq | non-canonical | 0.477 | 0.523 |
+| sq | canonical | 0.464 | 0.536 |
+| sq_slot | non-canonical | 0.396 | 0.490 |
+| sq_slot | canonical | 0.350 | 0.415 |
+
+Question tokens with the highest mean attribution towards each predicted level (`sq_slot`):
+
+| predicted_level | token | mean_IG | count |
+|---|---|---|---|
+| C3 | বর্ণিত | 0.9352 | 7 |
+| C3 | জনাব | 0.8787 | 12 |
+| C3 | ইঙ্গিত | 0.8519 | 6 |
+| C3 | ফুটে | 0.8478 | 5 |
+| C3 | সাদৃশ্য | 0.7682 | 9 |
+| C3 | সঙ্গে | 0.7113 | 6 |
+| C2 | উদ্দীপ | 1.6790 | 17 |
+| C2 | বর্ণনা | 1.5037 | 9 |
+| C2 | বলা | 1.2887 | 5 |
+| C2 | পরিবর্তনের | 1.2049 | 5 |
+| C2 | তার | 0.9496 | 6 |
+| C2 | ২ | 0.8210 | 5 |
+| C1 | বলতে | 2.7553 | 7 |
+| C1 | বোঝায় | 0.9707 | 6 |
+| C1 | কোন | 0.8571 | 9 |
+| C1 | কাকে | 0.6211 | 7 |
+| C1 | কী | 0.6196 | 37 |
+| C1 | ? | 0.5245 | 78 |
+| C4 | তুমি | 0.8744 | 10 |
+| C4 | " | 0.8466 | 16 |
+| C4 | উদ্দীপ | 0.6992 | 41 |
+| C4 | দাও | 0.3252 | 8 |
+| C4 | ' | 0.2020 | 82 |
+| C4 | কি | 0.1155 | 10 |
+
+Attribution per token and net (signed) evidence. Absolute shares grow with segment length, so the table also gives the mean |IG| per token, the median question/stimulus per-token ratio, and the median share of the *signed* attribution (the net evidence for the predicted level) that each segment contributes:
+
+| setting | slot | n_question_tokens | n_stimulus_tokens | abs_per_token_question | abs_per_token_stimulus | density_ratio_q_over_s | net_share_question | net_share_stimulus |
+|---|---|---|---|---|---|---|---|---|
+| sq | ka | 8.000 | 59.500 | 0.432 | 0.186 | 2.198 | 0.210 | 0.790 |
+| sq | kha | 9.000 | 58.500 | 0.771 | 0.143 | 5.169 | 0.851 | 0.149 |
+| sq | ga | 13.000 | 64.500 | 0.757 | 0.165 | 4.456 | 1.259 | -0.259 |
+| sq | gha | 19.000 | 65.000 | 0.583 | 0.117 | 4.812 | 1.043 | -0.043 |
+| sq_slot | ka | 8.000 | 59.500 | 1.025 | 0.202 | 4.842 | 0.363 | 0.148 |
+| sq_slot | kha | 9.000 | 58.500 | 0.698 | 0.173 | 4.033 | 0.071 | 0.168 |
+| sq_slot | ga | 13.000 | 64.500 | 0.678 | 0.157 | 4.104 | 0.777 | 0.183 |
+| sq_slot | gha | 19.000 | 65.000 | 0.365 | 0.110 | 3.375 | 0.116 | -0.209 |
+
+![IG per token](figures/ig_per_token.png)
+
+Completeness check: mean |Σ attributions − (f(x) − f(baseline))| = 0.293 logit units; median relative gap 1.1% of the logit change.
+
+**Reading.** In `sq_slot` the stimulus receives 44% of the absolute attribution and the question 36%. But the stimulus has a median of 64 tokens against 12 for the question, and per token the question receives 3.9× more attribution (median ratio). In signed terms the stimulus contributes a median 10% of the net evidence for the predicted level. The large absolute share therefore reflects many small attributions spread over a long text; per token and in net terms the question carries most of the evidence.
 
 ## 8. Model-internal view: the learned stimulus gate (proposed SAGT)
 
@@ -235,7 +459,7 @@ Gate by slot:
 | ga | 0.002 | 0.000 | 0.033 |
 | gha | 0.996 | 0.996 | 0.001 |
 
-**Reading.** The gate is effectively binary and is set by the slot alone: it is open (g ≈ 0.996) for gha (ঘ) and shut (g < 0.01) for the other slots. It does not follow the true level: the 3 ঘ items whose true level is not C4 still get an open gate and the 1 non-ঘ item(s) whose true level is C4 get a shut gate. In other words SAGT learned to use the stimulus only where the template puts the highest-order question (ঘ), and the slot embedding, not the content of the stimulus, decides that. The positive correlation with word overlap (r = 0.217) and the higher mean gate for questions that cite the stimulus are both carried by ঘ, whose questions overlap most with the stimulus; they are not evidence of an item-level stimulus judgement.
+**Reading.** The gate is effectively binary and is set by the slot alone: it is open (mean g ≈ 0.996) for gha (ঘ) and shut (mean g < 0.01) for the other slots. It does not follow the true level: the 3 ঘ items whose true level is not C4 still get an open gate and the 1 non-ঘ item whose true level is C4 gets a shut gate. In other words SAGT learned to use the stimulus only where the template puts the highest-order question (ঘ), and the slot embedding, not the content of the stimulus, decides that. গ questions cite the stimulus as often as ঘ questions (75.6% vs 75.8%) and share as many of its words (overlap 0.210 vs 0.188), yet their gate stays shut. The gate's correlation with word overlap (r = 0.217) is what the ঘ-slot indicator alone produces (r = 0.217), so it is not evidence of an item-level judgement about the stimulus.
 
 See [`modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md`](../../../modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md) §5 for the full tables and attention examples.
 
@@ -246,17 +470,25 @@ See [`modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md`](../../../
 1. **The level is overwhelmingly fixed by the creative-question template and the question form.** The slot explains 90.4% of the label entropy and the question type 67.6% (they overlap heavily).
 2. In the Shapley decomposition of usable information the stimulus receives **5.6%** of H(Y), versus 36.6% for the slot, 52.3% for the question (form + wording) and 1.3% for subject/class/source metadata; restricted to the variable slots খ/গ, stimulus 7.5% vs metadata 5.9%.
 3. Given the slot and the question, the stimulus adds 0.0075 bits (95% CI 0.0018 to 0.0126) = **0.38% of H(Y) — negligible**.
-4. In the natural experiment, the same question under a different stimulus gets a different label in 3.5% of pairs, with no dose-response on stimulus dissimilarity (p = 0.47).
-5. The proposed SAGT, which can decide per item how much stimulus evidence to admit, learned a slot switch instead: its gate is open (g ≈ 0.996) for every gha (ঘ) item and shut for every other slot, whatever the true level.
+4. With BanglaBERT (temperature-scaled) the same conditional quantity is -0.0027 bits [-0.0201, +0.0137] (-0.14% of H(Y)) and the macro-F1 change is +0.0016 (McNemar p = 0.60).
+5. Against a random stimulus from the same subject (placebo), the true stimulus changes cross-entropy by -0.0196 bits [-0.0385, -0.0029]: overall it is worth no more than any stimulus of the same subject. On the template-breaking items, however, the placebo model makes 21 more errors (p = 0.0003), so the scenario's content is read there.
+6. In the natural experiment, the same question under a different stimulus gets a different label in 3.5% of pairs, with no dose-response on stimulus dissimilarity (p = 0.47).
+7. The proposed SAGT, which can decide per item how much stimulus evidence to admit, learned a slot switch instead: its gate is open (g ≈ 0.996) for every gha (ঘ) item and shut for every other slot, whatever the true level.
 
 **Answer (Q1).** The cognitive level is determined almost entirely by *what the question asks* — the slot in the creative-question template and the question-type cue (কী / কে → C1, বলতে কী বোঝ → C2, উদ্দীপকের … ব্যাখ্যা করো → C3, মূল্যায়ন করো / তুমি কি একমত → C4). Once the slot and the question are known, the stimulus content adds 0.38% of the label entropy — a **negligible** effect. Even in slot গ, where items do depart from the template (C2 instead of C3), neither the question type (4.9% of the remaining entropy) nor an explicit reference to the scenario (3.0%) explains the departure; the subject explains 32.3%. The residual variation is a subject-specific annotation convention (most visibly in Bangladesh & Global Studies and Business), not an effect of the stimulus.
 
 ### Q2. How do changes in the উদ্দীপক drive changes in the cognitive level?
 
-1. Observationally, scenario-type stimuli (named persons, quoted speech) are associated with slightly *lower* odds of the template level C3 in গ (more C2 labels), and longer / data-bearing stimuli with slightly higher odds of C2 in খ; all effects are far smaller than subject effects.
-2. Changing the stimulus *within a subject* almost never changes the human label (2.2% disagreement); crossing subjects does (38%).
+1. Counterfactually removing the stimulus flips 0.0–6.6% of predictions across models (mean expected-level shift -0.003 levels).
+2. Counterfactually swapping in another subject's stimulus flips 0.0–7.7% of predictions across models (mean expected-level shift -0.017 levels).
+3. Counterfactually swapping in a same-subject stimulus flips 0.0–7.2% of predictions across models (mean expected-level shift -0.017 levels).
+4. Counterfactually deleting the words it shares with the question flips 0.0–4.2% of predictions across models (mean expected-level shift -0.013 levels).
+5. Truncating the stimulus gives a monotone but shallow dose-response (flip rate up to 2.4% at 25% length).
+6. Flips concentrate in the variable slots: mean flip rate by slot ক (ka) 0.1%, খ (kha) 1.4%, গ (ga) 10.0%, ঘ (gha) 0.6%.
+7. Observationally, scenario-type stimuli (named persons, quoted speech) are associated with slightly *lower* odds of the template level C3 in গ (more C2 labels), and longer / data-bearing stimuli with slightly higher odds of C2 in খ; all effects are far smaller than subject effects.
+8. Changing the stimulus *within a subject* almost never changes the human label (2.2% disagreement); crossing subjects does (38%).
 
-**Answer (Q2).** In the human labels, the same question paired with a different stimulus of the same subject keeps its level in 97.8% of cases, and the size of the stimulus difference does not matter. The few stimulus properties with a measurable association — person-centred and quoted-speech scenarios slightly lower the odds of C3 in গ; longer and data-bearing stimuli slightly raise the odds of C2 in খ — have odds ratios within 0.86–1.43 per SD, an order of magnitude weaker than subject effects. In short, a change in the stimulus changes the level only at the margin and only in the variable slots (খ, গ); level changes across creative questions are driven by the question wording and by subject conventions.
+**Answer (Q2).** Editing the stimulus of a trained model changes between 0.0% and 7.7% of its predictions; removing the stimulus shifts predictions in no consistent direction (the sign differs between models). The changes are concentrated in slot গ (ga) (10.0% mean flip rate) and are almost absent in ক (ka) (0.1%). Most of them (110 of 183 for BanglaBERT with slot) turn a C2 prediction back into the template level C3: the matching scenario is what lets the model keep a template-breaking C2 label. In the human labels, the same question paired with a different stimulus of the same subject keeps its level in 97.8% of cases, and the size of the stimulus difference does not matter. The few stimulus properties with a measurable association — person-centred and quoted-speech scenarios slightly lower the odds of C3 in গ; longer and data-bearing stimuli slightly raise the odds of C2 in খ — have odds ratios within 0.86–1.43 per SD, an order of magnitude weaker than subject effects, and only one of them (quoted speech in গ) survives Holm correction for multiple testing. In short, a change in the stimulus changes the level only at the margin and only in the variable slots (খ, গ); level changes across creative questions are driven by the question wording and by subject conventions.
 
 ## 10. Threats to validity
 

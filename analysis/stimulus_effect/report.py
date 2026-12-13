@@ -11,13 +11,14 @@ with a note.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from analysis.stimulus_effect.common import FIGS, OUT, TABLES
 from utils.constants import SLOT_DISPLAY, SLOTS, SUBJECT_ORDER
-from utils.io import get_logger, md_table
+from utils.io import get_logger, inject_markdown, md_table
 from utils.paths import MODELING_DIR
 
 log = get_logger("stimulus.report")
@@ -177,20 +178,29 @@ def sec_ablation(ctx):
     summ = _csv("ablation_summary.csv")
     contr = _csv("ablation_information_contrasts.csv")
     res = _json("ablation_results.json")
-    out = ["## 3. Input ablation with the strongest Bangla encoder (BanglaBERT, 3 seeds)", "",
+    n_seeds = int(summ["n_seeds"].max()) if summ is not None and "n_seeds" in summ else 1
+    out = [f"## 3. Input ablation with the strongest Bangla encoder (BanglaBERT{', %d seeds' % n_seeds if n_seeds > 1 else ''})", "",
            "**Method.** BanglaBERT is fine-tuned with identical hyper-parameters on different *views* of each "
-           "item: question only (`q`), question+slot (`q_slot`), stimulus+question (`sq`), "
-           "stimulus+question+slot (`sq_slot`), stimulus+slot without the question (`s_slot`), and two "
-           "**placebo controls** in which every item receives the stimulus of a *different* creative question of "
-           "the same subject (`shufs_q`, `shufs_q_slot`). The placebo keeps the input length, vocabulary and "
-           "subject cues of a real stimulus but breaks its link to the question, so `sq_slot − shufs_q_slot` "
-           "isolates the information in the *matching* stimulus. Main settings use seeds 42/43/44.", ""]
+           "item: question only (`q`), question+slot (`q_slot`), stimulus+question (`sq`) and "
+           "stimulus+question+slot (`sq_slot`), plus a **placebo control** (`shufs_q_slot`) in which every item "
+           "receives the stimulus of a *different* creative question of the same subject. The placebo keeps the "
+           "input length, vocabulary and subject cues of a real stimulus but breaks its link to the question, so "
+           "`sq_slot − shufs_q_slot` isolates the information in the *matching* stimulus. "
+           + ("Each setting is averaged over seeds 42/43/44." if n_seeds > 1 else
+              "To keep GPU time small, each setting is trained once (seed 42; the four main runs are the m06 "
+              "BanglaBERT runs), so the uncertainty shown is the cluster bootstrap over test items, not over "
+              "training seeds. `--full` adds seeds 43/44 and the `s_slot`/`shufs_q` controls.")
+           + " Cross-entropies are computed after per-run **temperature scaling** fitted on the validation split "
+             "(Guo et al., 2017): single fine-tuning runs differ in how over-confident they are, and without "
+             "calibration a CE difference between two runs measures calibration rather than information "
+             "(the raw, uncalibrated contrasts are in `tables/ablation_information_contrasts_raw.csv`).", ""]
     if summ is None:
         return out + pending("ablation results", "python -m analysis.stimulus_effect.transformer_ablation")
     out += [md_table(summ, ".4f"), ""]
     out += _fig("ablation_settings.png", "ablation settings")
     if contr is not None and len(contr):
-        out += ["**Conditional V-information contrasts** (seed-averaged per-item log-probabilities, cluster-bootstrap CI):",
+        out += ["**Conditional V-information contrasts** (per-item log-probabilities" + (", seed-averaged" if n_seeds > 1 else "")
+                + "; 95% cluster-bootstrap CI):",
                 "", md_table(contr, ".4f"), ""]
         out += _fig("ablation_information_contrasts.png", "information contrasts")
         c = contr.set_index("contrast")
@@ -206,9 +216,13 @@ def sec_ablation(ctx):
                                                float(c.loc[k, "% of H(Y)"]))
     if res and res.get("mcnemar"):
         t = pd.DataFrame([{"comparison": k, **v} for k, v in res["mcnemar"].items()])
-        out += ["Exact McNemar tests on seed-ensembled predictions (`a_only_correct` = items only the first "
+        out += ["Exact McNemar tests on paired predictions (`a_only_correct` = items only the first "
                 "setting gets right):", "", md_table(t, ".4g"), ""]
         ctx["mcnemar"] = res["mcnemar"]
+        if res.get("mcnemar_noncanonical"):
+            t = pd.DataFrame([{"comparison": k, **v} for k, v in res["mcnemar_noncanonical"].items()])
+            out += ["The same tests on the template-breaking (non-canonical) test items only:", "", md_table(t, ".4g"), ""]
+            ctx["mcnemar_nc"] = res["mcnemar_noncanonical"]
     s = summ.set_index("setting")
     if {"sq_slot", "q_slot"} <= set(s.index):
         ctx["abl_df1"] = float(s.loc["sq_slot", "macro_f1"] - s.loc["q_slot", "macro_f1"])
@@ -222,11 +236,48 @@ def sec_ablation(ctx):
         if ctx.get("abl_s_slot") is not None:
             txt += (f"Without the question text (`s_slot`) BanglaBERT reaches {ctx['abl_s_slot']:.3f} macro-F1 — "
                     "essentially the slot prior — so the stimulus cannot substitute for the question. ")
+        mc = ctx.get("mcnemar", {})
+        if "sq_slot vs q_slot" in mc:
+            txt += f"Neither change is significant (McNemar p = {mc['sq_slot vs q_slot']['p_value']:.2f}"
+            txt += (f" and {mc['sq vs q']['p_value']:.2f}). " if "sq vs q" in mc else "). ")
+        sb = ctx.get("abl_stim_bits")
+        if sb is not None:
+            inside = sb[1] <= 0 <= sb[2]
+            txt += (f"In calibrated cross-entropy the stimulus adds {sb[0]:+.4f} bits [{sb[1]:+.4f}, {sb[2]:+.4f}] "
+                    "once question and slot are known" + (", indistinguishable from zero. " if inside else ". "))
+        if ctx.get("abl_s_slot") is not None:
+            txt += (f"Without the question text (`s_slot`) BanglaBERT reaches {ctx['abl_s_slot']:.3f} macro-F1, "
+                    "so the stimulus cannot substitute for the question. ")
         if ctx.get("abl_shuf") is not None:
-            txt += (f"Replacing the true stimulus with a random same-subject one (`shufs_q_slot`, "
-                    f"{ctx['abl_shuf']:.4f}) performs on par with the true stimulus ({ctx['abl_sq_slot']:.4f}): "
-                    "whatever the model takes from the stimulus is mostly subject-level context, not the content of "
-                    "this particular scenario.")
+            txt += (f"With a random same-subject stimulus instead of the true one (`shufs_q_slot`) macro-F1 is "
+                    f"{ctx['abl_shuf']:.4f}, against {ctx['abl_sq_slot']:.4f} with the true stimulus"
+                    + (f" (McNemar p = {mc['sq_slot vs shufs_q_slot']['p_value']:.2f})" if "sq_slot vs shufs_q_slot" in mc else "")
+                    + ". ")
+            mb = ctx.get("abl_match_bits")
+            if mb is not None:
+                if mb[1] <= 0 <= mb[2]:
+                    txt += (f"The matching stimulus adds {mb[0]:+.4f} bits [{mb[1]:+.4f}, {mb[2]:+.4f}] over the "
+                            "placebo, indistinguishable from zero. ")
+                elif mb[0] > 0:
+                    txt += (f"The matching stimulus adds {mb[0]:+.4f} bits [{mb[1]:+.4f}, {mb[2]:+.4f}] "
+                            f"({mb[3]:.2f}% of H(Y)) over the placebo. ")
+                else:
+                    txt += (f"Overall the placebo model is even slightly better calibrated ({mb[0]:+.4f} bits "
+                            f"[{mb[1]:+.4f}, {mb[2]:+.4f}] for the true stimulus): trained on random stimuli, it "
+                            "learns to ignore them and leans harder on slot and question, which is the better "
+                            "bet for the 96% of items that follow the template. ")
+            nc = ctx.get("mcnemar_nc", {})
+            if "sq_slot vs shufs_q_slot" in nc and "sq_slot vs q_slot" in nc:
+                a, b = nc["sq_slot vs shufs_q_slot"], nc["sq_slot vs q_slot"]
+                ctx["abl_nc_placebo"], ctx["abl_nc_none"] = a, b
+                txt += (f"The template-breaking items show where the stimulus content does matter: there the "
+                        f"true-stimulus model is right on {a['a_only_correct']} items the placebo model gets wrong "
+                        f"and wrong on {a['b_only_correct']} it gets right (p = {a['p_value']:.4f}). Against no "
+                        f"stimulus at all the split is {b['a_only_correct']} vs {b['b_only_correct']} "
+                        f"(p = {b['p_value']:.2f}). So the model does read the scenario on exactly the items that "
+                        "depart from the template, and a *mismatched* scenario misleads it there, but the matching "
+                        "scenario is not reliably better than none: the stimulus content can cost accuracy more "
+                        "readily than it adds it.")
         out += [txt, ""]
     pg = _csv("pointwise_stimulus_gain.csv")
     if pg is not None:
@@ -301,9 +352,20 @@ def sec_properties(ctx):
     for _, r in sig.iterrows():
         lines.append(f"`{r['term']}` in {SLOT_TXT.get(r['slot'], r['slot'])}: OR {r['odds_ratio']:.2f} "
                      f"[{r['or_lo']:.2f}, {r['or_hi']:.2f}]")
+    holm_txt = ""
+    if len(stim_terms):
+        from statsmodels.stats.multitest import multipletests
+        keep = multipletests(stim_terms["p_value"].to_numpy(), alpha=0.05, method="holm")[0]
+        surv = stim_terms[keep]
+        ctx["prop_sig_holm"] = surv
+        holm_txt = (f"After Holm correction across these {len(stim_terms)} tests, "
+                    + (("only " if len(surv) < len(sig) else "")
+                       + "; ".join(f"`{r['term']}` in {SLOT_TXT.get(r['slot'], r['slot'])}" for _, r in surv.iterrows())
+                       + (" remains" if len(surv) == 1 else " remain") + " significant. " if len(surv) else
+                       "none remains significant. "))
     out += ["**Reading.** Of the stimulus/overlap properties, " + (
         f"{len(sig)} of {len(stim_terms)} coefficients are significant at 5%: " + "; ".join(lines) + ". "
-        if len(sig) else "none is significant at 5%. ")
+        if len(sig) else "none is significant at 5%. ") + holm_txt
         + (f"These effects are modest (odds ratios close to 1 per SD) compared with the subject fixed effects, "
            f"whose odds ratios range from {subj['odds_ratio'].min():.3f} to {subj['odds_ratio'].max():.2f}."
            if len(subj) else ""), ""]
@@ -354,15 +416,49 @@ def sec_counterfactual(ctx):
                             rows.append({"model": model, "intervention": inter, "from": a,
                                          "to": str(b).split(" ")[0], "n": int(m.loc[a, b])})
         if rows:
-            t = pd.DataFrame(rows).sort_values("n", ascending=False).groupby(["model", "intervention"]).head(3)
+            allt = pd.DataFrame(rows)
+            t = allt.sort_values("n", ascending=False).groupby(["model", "intervention"]).head(3)
             out += ["Most frequent level transitions caused by each intervention (top 3):", "",
                     md_table(t.reset_index(drop=True), ".0f"), ""]
+            lv = lambda x: int(str(x).strip()[1]) if str(x).strip()[:1] == "C" else np.nan
+            allt["dist"] = (allt["from"].map(lv) - allt["to"].map(lv)).abs()
+            ctx["cf_adjacent_share"] = float(allt.loc[allt["dist"] == 1, "n"].sum() / max(allt["n"].sum(), 1))
+            sb = allt[(allt["model"] == "BanglaBERT-sq_slot") & allt["intervention"].isin(["empty", "swap_same_subj", "swap_other_subj"])]
+            if len(sb):
+                to_tmpl = sb[(sb["from"].astype(str).str.strip() == "C2") & (sb["to"].astype(str).str.strip() == "C3")]["n"].sum()
+                ctx["cf_c2_to_c3"] = (int(to_tmpl), int(sb["n"].sum()))
     if ctx.get("cf_max_flip"):
         mf = ctx["cf_max_flip"]
-        out += [f"**Reading.** The largest effect of any stimulus edit is a {100 * mf['flip_rate']:.1f}% flip rate "
-                f"({mf['model']}, `{mf['intervention']}`). Stimulus edits shift predictions mainly in the "
-                "variable slots and mainly between adjacent levels (C2↔C3, C1↔C2); the template levels of ক and "
-                "ঘ are almost never moved.", ""]
+        txt = (f"**Reading.** The largest effect of any stimulus edit is a {100 * mf['flip_rate']:.1f}% flip rate "
+               f"({mf['model']}, `{mf['intervention']}`). ")
+        mx = e.groupby("model")["flip_rate"].max()
+        ctx["cf_model_max"] = mx.to_dict()
+        zero = [m for m, v in mx.items() if v == 0]
+        if zero:
+            txt += (f"{' and '.join(zero)} does not change a single prediction under any edit, not even when the "
+                    "stimulus is removed. ")
+        if {"BanglaBERT-sq", "BanglaBERT-sq_slot"} <= set(mx.index):
+            txt += (f"Knowing the slot makes BanglaBERT much less sensitive to its stimulus: the largest flip rate is "
+                    f"{100 * mx['BanglaBERT-sq']:.1f}% without the slot marker and {100 * mx['BanglaBERT-sq_slot']:.1f}% "
+                    "with it. ")
+            emp = eff[eff["intervention"] == "empty"].set_index("model")["mean_level_shift"]
+            if {"BanglaBERT-sq", "BanglaBERT-sq_slot"} <= set(emp.index):
+                txt += (f"Removing the stimulus shifts the expected level by {emp['BanglaBERT-sq']:+.3f} (without "
+                        f"slot) and {emp['BanglaBERT-sq_slot']:+.3f} (with slot) levels, i.e. it has no consistent "
+                        "direction. ")
+        if ctx.get("cf_slot") is not None and "BanglaBERT-sq_slot" in ctx["cf_slot"].index.get_level_values(0):
+            sl = ctx["cf_slot"].loc["BanglaBERT-sq_slot"].mean()
+            txt += (f"For BanglaBERT-sq_slot the flips concentrate in slot {SLOT_TXT[sl.idxmax()]} "
+                    f"({100 * sl.max():.1f}% averaged over removal and swaps) and are rarest in "
+                    f"{SLOT_TXT[sl.idxmin()]} ({100 * sl.min():.1f}%). ")
+        if "cf_adjacent_share" in ctx:
+            txt += f"{100 * ctx['cf_adjacent_share']:.0f}% of all flips move the prediction to an adjacent level. "
+        if ctx.get("cf_c2_to_c3"):
+            a, b = ctx["cf_c2_to_c3"]
+            txt += (f"For BanglaBERT-sq_slot, {a} of the {b} flips caused by removing or swapping the stimulus turn a C2 "
+                    "prediction into C3, the template level of গ: without its own scenario the model falls back on the "
+                    "template, so the true stimulus is what supports a template-breaking C2 prediction for some গ items.")
+        out += [txt, ""]
     return out
 
 
@@ -373,9 +469,10 @@ def sec_attribution(ctx):
     summ = _json("ig_summary.json")
     out = ["## 7. Where does the model look? (Integrated Gradients)", "",
            "**Method.** Integrated Gradients (Sundararajan et al., 2017) on the input embeddings of the "
-           "BanglaBERT cross-encoders, from a [PAD] baseline, 32 Riemann steps, for the predicted class; all "
-           "non-canonical test items plus a stratified sample of canonical items. We report the share of total "
-           "|attribution| on the slot marker, the question tokens and the stimulus tokens.", ""]
+           "BanglaBERT cross-encoders, from a [PAD] baseline (special tokens kept), for the logit of the predicted "
+           "class, with a 64-step trapezoidal path integral; all non-canonical test items plus a stratified sample "
+           "of canonical items. We report the share of total |attribution| on the slot marker, the question tokens "
+           "and the stimulus tokens, the attribution per token, and the signed (net) evidence per segment.", ""]
     if by_slot is None:
         return out + pending("attribution results", "python -m analysis.stimulus_effect.attribution")
     out += [md_table(by_slot, ".3f"), ""]
@@ -387,15 +484,35 @@ def sec_attribution(ctx):
     if top is not None and len(top):
         out += ["Question tokens with the highest mean attribution towards each predicted level (`sq_slot`):", "",
                 md_table(top.groupby("predicted_level").head(6).reset_index(drop=True), ".4f"), ""]
+    dens = _csv("ig_per_token_and_net.csv")
+    if dens is not None:
+        out += ["Attribution per token and net (signed) evidence. Absolute shares grow with segment length, so "
+                "the table also gives the mean |IG| per token, the median question/stimulus per-token ratio, and "
+                "the median share of the *signed* attribution (the net evidence for the predicted level) that each "
+                "segment contributes:", "", md_table(dens, ".3f"), ""]
+        out += _fig("ig_per_token.png", "IG per token")
     if summ:
         ctx["ig"] = summ
-        out += [f"Completeness check: mean |Σ attributions − (f(x) − f(baseline))| = {summ['mean_completeness_gap']:.3f}.", ""]
+        rel = summ.get("median_relative_completeness_gap")
+        out += [f"Completeness check: mean |Σ attributions − (f(x) − f(baseline))| = {summ['mean_completeness_gap']:.3f} "
+                "logit units" + (f"; median relative gap {100 * rel:.1f}% of the logit change." if rel is not None else "."), ""]
         s = summ["mean_share_stimulus"]
         q = summ["mean_share_question"]
         if "sq_slot" in s:
-            out += [f"**Reading.** Although stimulus tokens are typically 5–15× more numerous than question tokens, "
-                    f"they receive on average {100 * s['sq_slot']:.0f}% of the attribution in `sq_slot` "
-                    f"(question: {100 * q['sq_slot']:.0f}%). Per token, the model attends far more to the question.", ""]
+            txt = (f"**Reading.** In `sq_slot` the stimulus receives {100 * s['sq_slot']:.0f}% of the absolute "
+                   f"attribution and the question {100 * q['sq_slot']:.0f}%. ")
+            if "median_tokens" in summ and "median_density_ratio_q_over_s" in summ:
+                mt, dr = summ["median_tokens"], summ["median_density_ratio_q_over_s"]
+                txt += (f"But the stimulus has a median of {mt['stimulus']:.0f} tokens against {mt['question']:.0f} "
+                        f"for the question, and per token the question receives {dr.get('sq_slot', float('nan')):.1f}× "
+                        "more attribution (median ratio). ")
+            ns = summ.get("median_net_share_stimulus", {})
+            if "sq_slot" in ns:
+                txt += (f"In signed terms the stimulus contributes a median {100 * ns['sq_slot']:.0f}% of the net "
+                        "evidence for the predicted level. ")
+            txt += ("The large absolute share therefore reflects many small attributions spread over a long text; "
+                    "per token and in net terms the question carries most of the evidence.")
+            out += [txt, ""]
     return out
 
 
@@ -426,8 +543,9 @@ def sec_gate(ctx):
             if len(mis):
                 txt += (f"the {int(mis['count'].sum())} ঘ items whose true level is not C4 still get an open gate")
             if len(shut):
-                txt += (f"{' and ' if len(mis) else ''}the {int(shut['count'].sum())} non-ঘ item(s) whose true level "
-                        "is C4 get a shut gate")
+                k = int(shut["count"].sum())
+                txt += (f"{' and ' if len(mis) else ''}the {k} non-ঘ item{'s' if k != 1 else ''} whose true level "
+                        f"is C4 get{'s' if k == 1 else ''} a shut gate")
             txt += ". "
         txt += ("In other words SAGT learned to use the stimulus only where the template puts the highest-order "
                 "question (ঘ), and the slot embedding, not the content of the stimulus, decides that. ")
@@ -479,12 +597,21 @@ def sec_answers(ctx):
                    f"H(Y) — {magnitude(pct)}**.")
     if "abl_stim_bits" in ctx:
         b, lo, hi, pct = ctx["abl_stim_bits"]
-        pts.append(f"With BanglaBERT the same conditional quantity is {b:.4f} bits [{lo:.4f}, {hi:.4f}] "
-                   f"({pct:.2f}% of H(Y)) and the macro-F1 change is {ctx.get('abl_df1', float('nan')):+.4f}.")
+        pts.append(f"With BanglaBERT (temperature-scaled) the same conditional quantity is {b:+.4f} bits "
+                   f"[{lo:+.4f}, {hi:+.4f}] ({pct:+.2f}% of H(Y)) and the macro-F1 change is "
+                   f"{ctx.get('abl_df1', float('nan')):+.4f}"
+                   + (f" (McNemar p = {ctx['mcnemar']['sq_slot vs q_slot']['p_value']:.2f})."
+                      if "sq_slot vs q_slot" in ctx.get("mcnemar", {}) else "."))
     if "abl_match_bits" in ctx:
         b, lo, hi, pct = ctx["abl_match_bits"]
-        pts.append(f"The *matching* stimulus is worth {b:.4f} bits [{lo:.4f}, {hi:.4f}] over a random stimulus "
-                   "from the same subject — i.e. most of what any stimulus contributes is subject-level context.")
+        txt = (f"Against a random stimulus from the same subject (placebo), the true stimulus changes "
+               f"cross-entropy by {b:+.4f} bits [{lo:+.4f}, {hi:+.4f}]: overall it is worth no more than any "
+               "stimulus of the same subject.")
+        if ctx.get("abl_nc_placebo"):
+            a = ctx["abl_nc_placebo"]
+            txt += (f" On the template-breaking items, however, the placebo model makes {a['a_only_correct'] - a['b_only_correct']} "
+                    f"more errors (p = {a['p_value']:.4f}), so the scenario's content is read there.")
+        pts.append(txt)
     if "mp" in ctx:
         mp = ctx["mp"]
         pts.append(f"In the natural experiment, the same question under a different stimulus gets a different "
@@ -549,9 +676,16 @@ def sec_answers(ctx):
     cf = ctx.get("cf")
     if cf is not None:
         e = cf[cf["intervention"] != "original"]
-        emp = cf[cf["intervention"] == "empty"]
-        direction = ("downwards (towards lower levels)" if len(emp) and emp["mean_level_shift"].mean() < 0
-                     else "upwards (towards higher levels)")
+        emp = cf[(cf["intervention"] == "empty") & (cf["mean_level_shift"].abs() > 1e-4)]
+        signs = set(np.sign(emp["mean_level_shift"]))
+        if len(signs) > 1:
+            direction = "in no consistent direction (the sign differs between models)"
+        elif signs == {-1.0}:
+            direction = "slightly downwards (towards lower levels)"
+        elif signs == {1.0}:
+            direction = "slightly upwards (towards higher levels)"
+        else:
+            direction = "not at all"
         ans.append(f"Editing the stimulus of a trained model changes between {100 * e['flip_rate'].min():.1f}% and "
                    f"{100 * e['flip_rate'].max():.1f}% of its predictions; removing the stimulus shifts predictions "
                    f"{direction}.")
@@ -560,6 +694,10 @@ def sec_answers(ctx):
             ans.append(f"The changes are concentrated in slot {SLOT_TXT[sl.idxmax()]} "
                        f"({100 * sl.max():.1f}% mean flip rate) and are almost absent in "
                        f"{SLOT_TXT[sl.idxmin()]} ({100 * sl.min():.1f}%).")
+        if ctx.get("cf_c2_to_c3"):
+            a, b = ctx["cf_c2_to_c3"]
+            ans.append(f"Most of them ({a} of {b} for BanglaBERT with slot) turn a C2 prediction back into the template "
+                       "level C3: the matching scenario is what lets the model keep a template-breaking C2 label.")
     if "mp" in ctx:
         ss = ctx["mp"]["disagreement_same_vs_cross_subject"]
         ans.append(f"In the human labels, the same question paired with a different stimulus of the same subject "
@@ -569,7 +707,11 @@ def sec_answers(ctx):
         ans.append("The few stimulus properties with a measurable association — person-centred and quoted-speech "
                    "scenarios slightly lower the odds of C3 in গ; longer and data-bearing stimuli slightly raise "
                    "the odds of C2 in খ — have odds ratios within 0.86–1.43 per SD, an order of magnitude weaker "
-                   "than subject effects.")
+                   "than subject effects" + (
+                       (f", and only one of them (quoted speech in গ) survives Holm correction for multiple testing."
+                        if len(ctx['prop_sig_holm']) == 1 and ctx['prop_sig_holm'].iloc[0]['term'] == 's_has_quote'
+                        else f", and {len(ctx['prop_sig_holm'])} of them survive Holm correction for multiple testing.")
+                       if "prop_sig_holm" in ctx else "."))
     ans.append("In short, a change in the stimulus changes the level only at the margin and only in the variable "
                "slots (খ, গ); level changes across creative questions are driven by the question wording and by "
                "subject conventions.")
@@ -620,7 +762,7 @@ def build():
             "| # | design | answers | key reference |", "|---|---|---|---|",
             "| 1 | held-out mutual information per factor | how much each factor alone tells about the level | Cover & Thomas (2006) |",
             "| 2 | V-usable information + Shapley decomposition | unique share of slot / question / stimulus / metadata | Xu et al. (2020); Ethayarajh et al. (2022) |",
-            "| 3 | seed-replicated BanglaBERT ablation + placebo stimulus | what a SOTA encoder gains from the stimulus | Bhattacharjee et al. (2022) |",
+            "| 3 | BanglaBERT input ablation + placebo stimulus | what a SOTA encoder gains from the stimulus | Bhattacharjee et al. (2022) |",
             "| 4 | matched-question natural experiment | do human labels change when only the stimulus changes | — |",
             "| 5 | cluster-robust logistic regression | which stimulus properties are associated with level shifts | Cameron & Miller (2015) |",
             "| 6 | counterfactual stimulus interventions | how stimulus edits move model predictions | Kaushik et al. (2020) |",
@@ -641,6 +783,12 @@ def build():
     md = head + tldr + body + answers + sec_validity()
     (OUT / "STIMULUS_EFFECT_REPORT.md").write_text("\n".join(md), encoding="utf-8")
     log.info(f"wrote {OUT / 'STIMULUS_EFFECT_REPORT.md'}")
+    # keep the folder README's results block in step with the report
+    readme_body = (["## Results (auto-generated)", "",
+                    "Full report with all tables and figures: "
+                    "[`report/STIMULUS_EFFECT_REPORT.md`](report/STIMULUS_EFFECT_REPORT.md).", ""]
+                   + [ln.replace("](figures/", "](report/figures/") for ln in tldr[2:]])
+    inject_markdown(Path(__file__).resolve().parent / "README.md", "\n".join(readme_body))
     return ctx
 
 

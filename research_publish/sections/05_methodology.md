@@ -92,11 +92,14 @@ We use seven complementary designs, each answering a different part of the quest
    groups with exact Shapley values. The conditional quantity I_V(S→Y | slot, question) =
    CE(slot, question) − CE(slot, question, stimulus) is the information the stimulus adds once the question is
    known.
-3. **Transformer ablation with a placebo.** BanglaBERT is fine-tuned on `q`, `q_slot`, `sq`, `sq_slot`
-   (3 seeds each), `s_slot`, and on the placebo settings in which every item receives the stimulus of a
-   different creative question of the same subject (derangement within subject). The placebo preserves input
+3. **Transformer ablation with a placebo.** BanglaBERT is fine-tuned on `q`, `q_slot`, `sq`, `sq_slot` and on a
+   placebo setting (`shufs_q_slot`) in which every item receives the stimulus of a different creative question
+   of the same subject (derangement within subject); each setting is trained once (seed 42), and uncertainty
+   comes from the cluster bootstrap over test items. The placebo preserves input
    length, vocabulary and subject cues but breaks the link to the question, so CE(placebo) − CE(true stimulus)
-   isolates the information carried by the *matching* stimulus. Per-item pointwise V-information gains
+   isolates the information carried by the *matching* stimulus. Because single fine-tuning runs differ in
+   calibration, every run's probabilities are temperature-scaled on the validation split (Guo et al., 2017)
+   before cross-entropies are compared, and paired McNemar tests are also run on the template-breaking items. Per-item pointwise V-information gains
    log₂ p(y | sq_slot) − log₂ p(y | q_slot) (Ethayarajh et al., 2022) locate where the stimulus helps.
 4. **Natural experiment.** Many sub-questions recur with nearly identical wording under different stimuli. We
    pair every খ/গ item with items of near-identical wording (character TF-IDF cosine ≥ 0.90) from a different
@@ -111,9 +114,11 @@ We use seven complementary designs, each answering a different part of the quest
    the same or another subject; keep its first 75/50/25 % (dose-response); or delete the words it shares with
    the question (de-anchoring). We report flip rates with cluster-bootstrap CIs, the shift of the expected level
    E[level] = Σₖ k·p̂(Cₖ), Jensen–Shannon divergence and transition matrices, by slot.
-7. **Attribution.** Integrated Gradients (Sundararajan et al., 2017; 32 steps, [PAD] baseline) on the
-   BanglaBERT cross-encoders gives the share of attribution on the slot marker, the question and the
-   stimulus; the SAGT gate and cross-attention give a model-internal view.
+7. **Attribution.** Integrated Gradients (Sundararajan et al., 2017) on the BanglaBERT cross-encoders, for the
+   logit of the predicted class, from a [PAD] baseline with a 64-step trapezoidal path integral (median
+   completeness error reported), gives the share of attribution on the slot marker, the question and the
+   stimulus, the attribution per token, and the signed evidence of each segment; the SAGT gate and
+   cross-attention give a model-internal view.
 
 ### 4.5 Evaluation protocol
 

@@ -1,24 +1,24 @@
 {
   "best_per_setting": {
     "q": {
-      "model": "TF-IDF + Linear SVM",
-      "macro_f1": 0.9194874804431205,
-      "accuracy": 0.9203367875647668
+      "model": "BanglaBERT (fine-tuned)",
+      "macro_f1": 0.9393128020616262,
+      "accuracy": 0.9397668393782384
     },
     "q_slot": {
-      "model": "TF-IDF + Linear SVM",
-      "macro_f1": 0.967278349858302,
-      "accuracy": 0.9672927461139896
+      "model": "BanglaBERT (fine-tuned)",
+      "macro_f1": 0.9707546438483224,
+      "accuracy": 0.9708549222797928
     },
     "sq": {
-      "model": "TF-IDF + Linear SVM",
-      "macro_f1": 0.9235074823738284,
-      "accuracy": 0.9242227979274612
+      "model": "BanglaBERT (fine-tuned)",
+      "macro_f1": 0.9452387311779992,
+      "accuracy": 0.9455958549222798
     },
     "sq_slot": {
-      "model": "TF-IDF + Linear SVM",
-      "macro_f1": 0.968240186117065,
-      "accuracy": 0.9682642487046632
+      "model": "BanglaBERT + BiLSTM-attention hybrid",
+      "macro_f1": 0.973449276865624,
+      "accuracy": 0.9734455958549224
     },
     "slot": {
       "model": "Rule-based question-type classifier",
@@ -26,5 +26,5 @@
       "accuracy": 0.9621113989637304
     }
   },
-  "n_models": 2
+  "n_models": 11
 }

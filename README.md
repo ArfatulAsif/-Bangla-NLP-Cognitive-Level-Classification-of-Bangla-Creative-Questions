@@ -24,7 +24,24 @@ stimulus**.
 | RQ4 | Does the level depend on the উদ্দীপক — by how much — or only on the question type (কে?, কেন?, ব্যাখ্যা করো …)? | [`analysis/stimulus_effect/`](analysis/stimulus_effect/) |
 | RQ5 | How do changes in the উদ্দীপক drive changes in the cognitive level? | [`analysis/stimulus_effect/`](analysis/stimulus_effect/) |
 
-<!-- KEY-FINDINGS -->
+## Key findings
+
+* **The question decides the level, not the stimulus.** Once the sub-question and its slot (ক/খ/গ/ঘ) are
+  known, the উদ্দীপক adds **0.38 % of the label uncertainty** (V-usable information, 95 % CI 0.09–0.63 %). It
+  improves no model significantly, and a random stimulus from the same subject works as well overall.
+* **Humans agree.** The same question under a different stimulus of the same subject keeps its label in
+  **97.8 %** of 1,446 matched pairs, and how different the two stimuli are makes no difference (p = 0.47).
+* **Where the stimulus matters:** only for the C2-vs-C3 decision in slot **গ**, mainly in Bangladesh & Global
+  Studies and Business Studies. There the departures from the template follow each subject's labelling
+  convention (for example, গ items phrased *ব্যাখ্যা করো* are C2 in 41–46 % of BGS items, almost never
+  elsewhere), not the stimulus content.
+* **Models.** From the question alone **BanglaBERT** is best (0.939 macro-F1). With slot and stimulus all ten
+  trained models reach 0.967–0.973, only about one point above the slot template alone (0.962). The informative
+  measure is accuracy on the 3.8 % of items that break the template: BanglaBERT recovers 57 %, classical
+  models 23–33 %.
+* **The proposed stimulus-gated model (SAGT)** matches the best transformers (0.971), and its gate shows what
+  it learned: it opens only for ঘ items and its predictions are unchanged by any stimulus edit.
+
 
 ## Dataset
 
@@ -135,7 +152,38 @@ a flag when the prediction departs from the template, and the detected question 
 | [`analysis/stimulus_effect/report/STIMULUS_EFFECT_REPORT.md`](analysis/stimulus_effect/report/STIMULUS_EFFECT_REPORT.md) | the answer to “does the level depend on the উদ্দীপক, and how do changes in it change the level?” |
 | [`research_publish/PAPER.md`](research_publish/PAPER.md) | full paper: abstract, introduction, related work, dataset, methodology, results, discussion, conclusion |
 
-<!-- RESULTS-OVERVIEW -->
+### Results at a glance
+
+| model | question only (`q`) macro-F1 | all inputs (`sq_slot`) macro-F1 | template-breaking items correct (`sq_slot`) |
+|---|---|---|---|
+| slot template rule (ক→C1 … ঘ→C4) | — | 0.962 | 0 % |
+| M1 rule-based question type | 0.860 | — | — |
+| M2 TF-IDF + linear SVM | 0.920 | 0.968 | 23 % |
+| M3 Bloom-verb-weighted LR | 0.922 | 0.970 | 32 % |
+| M4 concatenated BiLSTM-attention | 0.927 | 0.969 | 37 % |
+| M5 AM-BiGRU-CNN | 0.927 | 0.969 | 38 % |
+| **M6 BanglaBERT** | **0.939** | 0.972 | **57 %** |
+| M7 bangla-bert-base | 0.923 | 0.967 | 39 % |
+| M8 MuRIL | 0.935 | 0.971 | 53 % |
+| M9 XLM-RoBERTa | 0.936 | 0.970 | 28 % |
+| M10 BanglaBERT + BiLSTM | 0.939 | **0.973** | 47 % |
+| M11 SAGT (proposed) | 0.938 (`sq`) | 0.971 | 47 % |
+
+Test split: 3,088 sub-questions from 772 creative questions; 117 template-breaking items. Confidence
+intervals, significance tests, per-subject and leave-one-subject-out results are in
+[`evaluation/report/MODEL_COMPARISON.md`](evaluation/report/MODEL_COMPARISON.md).
+
+| what was measured | result |
+|---|---|
+| label entropy explained by the slot alone / question type alone | 90.4 % / 67.6 % |
+| Shapley share of usable information: slot · question wording · question form · stimulus · metadata | 36.6 · 28.4 · 23.9 · 5.6 · 1.3 % of H(Y) |
+| stimulus information given slot + question (logistic regression) | 0.0075 bits = 0.38 % of H(Y) |
+| BanglaBERT macro-F1, question + slot → + stimulus | 0.971 → 0.972 (p = 0.60) |
+| true stimulus vs random same-subject stimulus (BanglaBERT) | 0.972 vs 0.971 (p = 0.71); on template-breaking items 27 vs 6 items (p = 0.0003) |
+| BanglaBERT predictions changed by removing / swapping the stimulus | 1.7 % / 1.9–2.4 % overall; 5–8 % in slot গ; 0 % in ক and ঘ |
+| matched questions with a different label (same subject / different subject) | 2.2 % / 37.5 % |
+| leave-one-subject-out, question only (BanglaBERT) | 0.862 macro-F1 (in-distribution 0.939) |
+
 
 ## Authors
 

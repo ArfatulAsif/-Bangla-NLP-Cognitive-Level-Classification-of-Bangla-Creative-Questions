@@ -41,4 +41,31 @@ python -m modeling.m05_am_bigru_cnn.train
 Full report: [`report/REPORT.md`](report/REPORT.md).
 
 <!-- AUTO-RESULTS:START -->
+## Results (auto-generated)
+
+Full training & testing report: [`report/REPORT.md`](report/REPORT.md)
+
+| setting | accuracy | macro_f1 [95% CI] | qwk | noncanonical_accuracy |
+|---|---|---|---|---|
+| q | 0.9278 | 0.9271 [0.918, 0.937] | 0.9641 | 0.4530 |
+| q_slot | 0.9686 | 0.9685 [0.962, 0.975] | 0.9860 | 0.3846 |
+| sq | 0.9187 | 0.9179 [0.908, 0.928] | 0.9605 | 0.4444 |
+| sq_slot | 0.9686 | 0.9685 [0.962, 0.974] | 0.9860 | 0.3761 |
+
+Per-subject macro-F1 (combined model):
+
+| subject | q | q_slot | sq | sq_slot |
+|---|---|---|---|---|
+| BGS | 0.8631 | 0.8942 | 0.8518 | 0.8964 |
+| BAN | 0.9729 | 0.9977 | 0.9638 | 0.9970 |
+| BUS | 0.9078 | 0.9607 | 0.9011 | 0.9608 |
+| CIV | 0.9128 | 1.0000 | 0.8897 | 0.9910 |
+| HOM | 0.7279 | 0.9749 | 0.7191 | 0.9749 |
+| AGR | 0.8564 | 1.0000 | 0.7457 | 0.9641 |
+| ISL | 0.8966 | 0.9558 | 0.9411 | 1.0000 |
+| ALL | 0.9271 | 0.9685 | 0.9179 | 0.9685 |
+
+![settings](report/figures/settings_macro_f1.png)
+
+![per-subject](report/figures/per_subject_macro_f1.png)
 <!-- AUTO-RESULTS:END -->

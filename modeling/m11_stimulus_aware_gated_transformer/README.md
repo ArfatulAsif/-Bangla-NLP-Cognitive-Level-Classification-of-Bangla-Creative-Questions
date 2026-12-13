@@ -64,6 +64,14 @@ After training, `train.py` loads the `sq_slot` checkpoint and writes **§5 Stimu
 * the correlation between g and question–stimulus word overlap;
 * examples of the stimulus tokens each question attends to most (head-averaged cross-attention).
 
+**What it found.** The gate converged to a slot switch: open (mean g = 0.996) for every ঘ item and shut
+(mean g < 0.004) for every ক, খ and গ item, whatever the true level. গ questions cite the stimulus as often as
+ঘ questions (75.6 % vs 75.8 %) yet keep a shut gate, and the gate's correlation with word overlap (r = 0.217)
+equals that of the ঘ-slot indicator alone. Consistently, no stimulus edit (removal, swap, truncation)
+changes a single SAGT prediction (`analysis/stimulus_effect`, §6). SAGT matches the best transformers in
+macro-F1 (0.971) but does not improve template-breaking accuracy (47 %): with a gate free to admit the
+stimulus, the training signal did not reward admitting it.
+
 ## Settings evaluated
 
 `sq`, `sq_slot` (combined); `sq_slot` per subject. SAGT needs a stimulus, so it has no question-only setting;
@@ -73,6 +81,7 @@ its placebo variants (`shufs_q`, `shufs_q_slot`) are supported for ablations.
 
 ```bash
 python -m modeling.m11_stimulus_aware_gated_transformer.train
+python -m modeling.m11_stimulus_aware_gated_transformer.train --gate-only   # redo only the gate analysis
 ```
 
 About 2× the cost of the m06 cross-encoder, since the encoder runs twice per item. Full training/testing report:

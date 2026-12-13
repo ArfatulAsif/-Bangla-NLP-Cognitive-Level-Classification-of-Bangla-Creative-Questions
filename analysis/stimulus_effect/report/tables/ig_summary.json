@@ -1,0 +1,26 @@
+{
+  "mean_completeness_gap": 0.2934938392200758,
+  "median_relative_completeness_gap": 0.01110735973390602,
+  "target": "logit of the predicted class",
+  "steps": 64,
+  "median_density_ratio_q_over_s": {
+    "sq": 4.316074490280517,
+    "sq_slot": 3.9418080764094614
+  },
+  "median_net_share_stimulus": {
+    "sq": 0.005452268600799907,
+    "sq_slot": 0.09842167120796097
+  },
+  "median_tokens": {
+    "question": 12.0,
+    "stimulus": 64.0
+  },
+  "mean_share_stimulus": {
+    "sq": 0.5323478087644131,
+    "sq_slot": 0.43682142344611086
+  },
+  "mean_share_question": {
+    "sq": 0.46765219095877064,
+    "sq_slot": 0.3636579872666764
+  }
+}

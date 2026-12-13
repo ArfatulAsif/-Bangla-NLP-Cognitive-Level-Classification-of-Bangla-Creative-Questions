@@ -7,7 +7,24 @@ Department of Computer Science & Engineering, Metropolitan University, Sylhet, B
 
 ## Abstract
 
-<!-- ABSTRACT -->
+Bangladesh's secondary and higher-secondary examinations use creative (Srijonshil) questions: a stimulus
+(উদ্দীপক) followed by four sub-questions ক–ঘ meant to test knowledge, comprehension, application and
+higher-order ability (Bloom levels C1–C4). We present **SrijonBloom**, a dataset of 5,129 creative questions
+(20,502 sub-questions) from seven subjects with level labels and a reproducible cleaning pipeline. On it we
+benchmark eleven models under one leakage-safe protocol with cluster-bootstrap intervals: rules, TF-IDF
+classifiers, recurrent networks, four fine-tuned transformers, a BERT–BiLSTM hybrid and a proposed
+Stimulus-Aware Gated Transformer (SAGT). From the question alone BanglaBERT reaches 0.939 macro-F1. With slot
+and stimulus all models reach 0.967–0.973, about one point above the slot template alone (0.962), and the best
+recovers 57 % of the 3.8 % of items that depart from the template. We then ask whether the level depends on
+the stimulus, using seven complementary analyses: held-out mutual information, V-usable information with
+Shapley decomposition, transformer ablations with a placebo stimulus, a natural experiment on 1,502 matched
+questions, cluster-robust regression on stimulus properties, counterfactual stimulus edits and attribution.
+Once the question and its slot are known, the stimulus adds 0.38 % of the label entropy and improves no
+model significantly; the same question under a different stimulus of the same subject keeps its human label
+in 97.8 % of cases. The stimulus matters only for the C2-versus-C3 decision in slot গ, mainly in two subjects,
+where the departures from the template follow subject-specific labelling conventions. SAGT's learned gate
+admits the stimulus only for ঘ items, and its predictions are unchanged by any stimulus edit. The cognitive
+level of a creative question is set by the question, not by its scenario.
 
 **Keywords:** Bloom's taxonomy · cognitive-level classification · Bangla NLP · educational NLP · Srijonshil
 questions · BanglaBERT · V-usable information · counterfactual analysis
@@ -73,15 +90,17 @@ the third and add two more:
    intervals and paired significance tests (Sections 4–5).
 3. **SAGT**, a Stimulus-Aware Gated Transformer that encodes the question and the stimulus separately, reads
    the stimulus through question-to-stimulus cross-attention, admits it through an inspectable scalar gate,
-   and is trained with an ordinal loss (Section 4.3).
+   and is trained with an ordinal loss (Section 4.3). It matches the strongest transformers, and its gate
+   gives a model-internal answer to the stimulus question (Section 5.4).
 4. **A triangulated analysis of stimulus dependence** combining held-out mutual information, V-usable
-   information with Shapley attribution (Xu et al., 2020; Ethayarajh et al., 2022), seed-replicated
-   transformer ablations with a placebo stimulus, a natural experiment on matched questions, cluster-robust
+   information with Shapley attribution (Xu et al., 2020; Ethayarajh et al., 2022), transformer
+   ablations with a placebo stimulus, a natural experiment on matched questions, cluster-robust
    regression on stimulus properties, counterfactual stimulus interventions and Integrated Gradients
-   (Sections 4.4 and 5.4).
-5. **Practical findings**: the slot template alone explains 90 % of the label entropy; the stimulus adds
-   little measurable information once the question is known; and the residual departures from the template
-   are explained by subject-specific annotation conventions rather than by stimulus content.
+   (Sections 4.4 and 5.3–5.5).
+5. **Findings**: the slot template alone explains 90 % of the label entropy and scores 0.962 macro-F1; once
+   the question is known the stimulus adds 0.38 % of the label entropy and improves no model significantly;
+   its influence is confined to the C2-versus-C3 decision in slot গ; and the residual departures from the
+   template follow subject-specific annotation conventions rather than stimulus content.
 
 ## 2. Related Work
 
@@ -326,11 +345,14 @@ We use seven complementary designs, each answering a different part of the quest
    groups with exact Shapley values. The conditional quantity I_V(S→Y | slot, question) =
    CE(slot, question) − CE(slot, question, stimulus) is the information the stimulus adds once the question is
    known.
-3. **Transformer ablation with a placebo.** BanglaBERT is fine-tuned on `q`, `q_slot`, `sq`, `sq_slot`
-   (3 seeds each), `s_slot`, and on the placebo settings in which every item receives the stimulus of a
-   different creative question of the same subject (derangement within subject). The placebo preserves input
+3. **Transformer ablation with a placebo.** BanglaBERT is fine-tuned on `q`, `q_slot`, `sq`, `sq_slot` and on a
+   placebo setting (`shufs_q_slot`) in which every item receives the stimulus of a different creative question
+   of the same subject (derangement within subject); each setting is trained once (seed 42), and uncertainty
+   comes from the cluster bootstrap over test items. The placebo preserves input
    length, vocabulary and subject cues but breaks the link to the question, so CE(placebo) − CE(true stimulus)
-   isolates the information carried by the *matching* stimulus. Per-item pointwise V-information gains
+   isolates the information carried by the *matching* stimulus. Because single fine-tuning runs differ in
+   calibration, every run's probabilities are temperature-scaled on the validation split (Guo et al., 2017)
+   before cross-entropies are compared, and paired McNemar tests are also run on the template-breaking items. Per-item pointwise V-information gains
    log₂ p(y | sq_slot) − log₂ p(y | q_slot) (Ethayarajh et al., 2022) locate where the stimulus helps.
 4. **Natural experiment.** Many sub-questions recur with nearly identical wording under different stimuli. We
    pair every খ/গ item with items of near-identical wording (character TF-IDF cosine ≥ 0.90) from a different
@@ -345,22 +367,429 @@ We use seven complementary designs, each answering a different part of the quest
    the same or another subject; keep its first 75/50/25 % (dose-response); or delete the words it shares with
    the question (de-anchoring). We report flip rates with cluster-bootstrap CIs, the shift of the expected level
    E[level] = Σₖ k·p̂(Cₖ), Jensen–Shannon divergence and transition matrices, by slot.
-7. **Attribution.** Integrated Gradients (Sundararajan et al., 2017; 32 steps, [PAD] baseline) on the
-   BanglaBERT cross-encoders gives the share of attribution on the slot marker, the question and the
-   stimulus; the SAGT gate and cross-attention give a model-internal view.
+7. **Attribution.** Integrated Gradients (Sundararajan et al., 2017) on the BanglaBERT cross-encoders, for the
+   logit of the predicted class, from a [PAD] baseline with a 64-step trapezoidal path integral (median
+   completeness error reported), gives the share of attribution on the slot marker, the question and the
+   stimulus, the attribution per token, and the signed evidence of each segment; the SAGT gate and
+   cross-attention give a model-internal view.
 
 ### 4.5 Evaluation protocol
 
-All models use the same split and are evaluated in three **scopes**: *combined* (one model for all subjects),
-*per subject* (the combined model evaluated on each subject's test items, and subject-specific models where
-a subject has enough training data), and *leave-one-subject-out* (LOSO: train on six subjects, test on all
-items of the seventh). **Metrics**: accuracy, macro-F1 (primary), weighted F1, macro precision and recall,
+All models use the same split and are evaluated in three **scopes**: *combined* (one model for all subjects;
+every model), *per subject* (the combined model evaluated on each subject's test items for every model, plus
+subject-specific models for M1–M6 and M11; classical models are trained for every subject, recurrent models
+for subjects with at least 300 training items and transformers for subjects with at least 1,000), and
+*leave-one-subject-out* (LOSO: train on six subjects, test on all items of the seventh; M1–M6, question-only
+setting for M6). To fit the GPU budget, M7–M10 are trained on the `q` and `sq_slot` settings only. **Metrics**: accuracy, macro-F1 (primary), weighted F1, macro precision and recall,
 Matthews correlation, quadratic-weighted κ (QWK, for the ordinal levels), mean absolute level error, log-loss,
 expected calibration error (15 bins), per-class F1, and **non-canonical accuracy**. **Uncertainty**: 95 %
 confidence intervals from a cluster bootstrap over creative questions (1,000 resamples), since the four
 sub-questions of a creative question are not independent; models are compared with exact McNemar tests on
 paired predictions with Holm correction, and with paired cluster-bootstrap CIs of the macro-F1 difference.
 Model selection uses only the validation split. Experiments ran on one NVIDIA RTX 3050 (4 GB).
+
+## 5. Results
+
+All results are on the held-out test split (3,088 sub-questions from 772 creative questions). Intervals are
+95 % cluster-bootstrap CIs over creative questions; "template-breaking" refers to the 117 test items whose
+level differs from the slot template (3.8 %).
+
+### 5.1 Classification performance (RQ2)
+
+**Table 3.** Test results in the two main settings. Macro-F1 with 95 % CI; TB = accuracy on the 117
+template-breaking items.
+
+| model | `q` macro-F1 | `q` TB | `sq_slot` macro-F1 | `sq_slot` TB | `sq_slot` QWK |
+|---|---|---|---|---|---|
+| slot rule (ক→C1 … ঘ→C4) | — | — | 0.962 [0.955, 0.969] | 0.0 % | 0.983 |
+| M1 rule-based question type | 0.860 [0.848, 0.873] | 34.2 % | — | — | — |
+| M2 TF-IDF + linear SVM | 0.920 [0.910, 0.930] | 42.7 % | 0.968 [0.961, 0.975] | 23.1 % | 0.986 |
+| M3 Bloom-verb-weighted LR | 0.922 [0.912, 0.932] | 45.3 % | 0.970 [0.963, 0.976] | 32.5 % | 0.987 |
+| M4 concatenated BiLSTM-attention | 0.927 [0.917, 0.936] | 28.2 % | 0.969 [0.962, 0.975] | 36.8 % | 0.986 |
+| M5 AM-BiGRU-CNN | 0.927 [0.918, 0.937] | 45.3 % | 0.969 [0.962, 0.975] | 37.6 % | 0.986 |
+| M6 BanglaBERT | **0.939** [0.930, 0.948] | 52.1 % | 0.972 [0.967, 0.978] | **57.3 %** | 0.988 |
+| M7 bangla-bert-base | 0.923 [0.913, 0.933] | 36.8 % | 0.967 [0.960, 0.974] | 39.3 % | 0.985 |
+| M8 MuRIL | 0.935 [0.925, 0.943] | 32.5 % | 0.971 [0.965, 0.977] | 53.0 % | 0.987 |
+| M9 XLM-R | 0.936 [0.927, 0.945] | 36.8 % | 0.970 [0.963, 0.976] | 28.2 % | 0.986 |
+| M10 BanglaBERT + BiLSTM | 0.939 [0.930, 0.948] | **60.7 %** | **0.973** [0.967, 0.979] | 47.0 % | 0.988 |
+| M11 SAGT (ours) | 0.938 [0.928, 0.946]† | 49.6 %† | 0.971 [0.964, 0.977] | 47.0 % | 0.987 |
+
+† SAGT needs a stimulus, so its question-side figure is the `sq` setting.
+
+**Reading the question alone** (`q`, the classical Bloom task) separates the models. BanglaBERT reaches 0.939
+macro-F1 and is significantly better than the recurrent models (Δ = +0.012 to +0.013, Holm-adjusted McNemar
+p ≤ 0.024), the classical models (Δ = +0.018 to +0.020, p ≤ 0.001), bangla-bert-base (Δ = +0.016, p < 0.001)
+and the rule-based classifier (Δ = +0.079); it is statistically tied with the BanglaBERT hybrid, XLM-R and
+MuRIL (p ≥ 0.57). The Bloom-verb boost of M3 adds little once cue features are present: the selected boost
+was β = 1 (no boost) in three of four settings.
+
+**With all inputs** (`sq_slot`) the models converge. The ten trained models span 0.967–0.973 macro-F1 and none
+differs significantly from the best (BanglaBERT hybrid, 0.973; all Holm-adjusted p ≥ 0.24). The reason is the
+slot: the rule ক→C1, খ→C2, গ→C3, ঘ→C4 alone scores 0.962. The best models beat it significantly but by about
+one point (hybrid +0.011 [+0.006, +0.017], McNemar p = 6·10⁻⁵; BanglaBERT +0.010 [+0.004, +0.016],
+p = 0.002), because they repair template-breaking items (BanglaBERT is right on 67 items the rule gets wrong)
+at the cost of a few template-following ones (35). Template-breaking accuracy is therefore the informative
+number (Figure 3): classical and recurrent models recover 23–38 % of these items, BanglaBERT 57 %. The
+proposed SAGT is on par with the other transformers in macro-F1 (0.971; p = 0.97 against the best) but does
+not improve template-breaking accuracy (47 %); Section 5.4 shows why.
+
+![Figure 3](figures/noncanonical_tradeoff.png)
+
+**Figure 3.** Overall accuracy against accuracy on template-breaking items for every model and input
+setting. The dashed line is the slot-only rule.
+
+### 5.2 Subjects (per-subject and cross-subject results)
+
+**Per subject** (combined model evaluated on each subject's test items, `sq_slot`), Bangla 1st and 2nd paper
+(0.997–0.998), Civics (0.982–0.996) and the three small subjects (Home Science, Agriculture, Islamic Studies:
+0.96–1.00 on only 40, 28 and 68 test items) are nearly solved. Business Studies is harder (0.961–0.979) and
+Bangladesh & Global Studies hardest for every model (0.885–0.903). The ranking follows the template-breaking
+items: 81 of the 117 are in Bangladesh & Global Studies and 32 in Business Studies. With the question alone,
+Bangladesh & Global Studies is again lowest (0.80–0.87) and the small subjects vary most (Home Science 0.69–0.93).
+
+![Figure 4](figures/per_subject_heatmap_sq_slot.png)
+
+**Figure 4.** Per-subject macro-F1 of every model in the `sq_slot` setting.
+
+**Subject-specific models** gain little over the combined model: in `sq_slot` the difference is within
+±0.01 for most subjects, with a consistent small gain only for Bangladesh & Global Studies (+0.003 to +0.027),
+where a subject-specific model can learn that subject's convention for গ. With the question alone and little
+data, pooling subjects helps the neural models (e.g. Islamic Studies: AM-BiGRU-CNN −0.28 when trained alone).
+
+**Leave-one-subject-out** (Figure 5) measures whether the question-form → level mapping transfers to a subject
+the model has never seen. From the question alone, BanglaBERT averages 0.862 macro-F1 over the seven held-out
+subjects (0.799–0.913), against 0.939 in-distribution; the classical models average 0.819, barely above the
+rule-based classifier (0.805). With the slot available, logistic regression reaches 0.86–1.00,
+but for Bangladesh & Global Studies nothing beats the slot rule (0.862 vs 0.8625): an unseen subject's
+departures from the template cannot be predicted from other subjects' data.
+
+![Figure 5](figures/loso_heatmap_q.png)
+
+**Figure 5.** Leave-one-subject-out macro-F1 from the question alone.
+
+### 5.3 The stimulus as an input (RQ3)
+
+Across every model that was trained with and without the stimulus, adding it changes macro-F1 by
+−0.009 to +0.008 from the question alone and by 0.000 to +0.002 when the slot is also given (Figure 6). For
+BanglaBERT neither change is significant (`q` → `sq`: 0.939 → 0.945, McNemar p = 0.11; `q_slot` → `sq_slot`:
+0.971 → 0.972, p = 0.60), whereas adding the slot to the question is (0.939 → 0.971, p = 10⁻¹⁷).
+
+![Figure 6](figures/setting_gain.png)
+
+**Figure 6.** Macro-F1 of each model under each input setting.
+
+In information terms (Figure 7; temperature-scaled cross-entropy), BanglaBERT gains 0.140 bits from the slot
+given the question and 0.056 bits from the question given the slot, but only +0.007 bits [−0.012, +0.028] from
+the stimulus given the question and −0.003 bits [−0.020, +0.014] given question and slot: both are
+indistinguishable from zero. Replacing each stimulus with a random stimulus of the same subject (placebo)
+leaves macro-F1 unchanged (0.971 vs 0.972, p = 0.71), and the placebo model is even slightly better
+calibrated (the true stimulus is −0.020 bits [−0.039, −0.003] relative to it): trained on uninformative
+stimuli, it learns to ignore them and relies on slot and question, which is the better bet for the 96 % of
+items that follow the template.
+
+The template-breaking items are the exception. There the true-stimulus model is right on 27 items that the
+placebo model gets wrong and wrong on 6 that it gets right (p = 0.0003). Against no stimulus at all the split
+is 18 vs 11 (p = 0.26). The model does read the scenario on exactly the items that depart from the template,
+and a mismatched scenario misleads it there; but the matching scenario is not reliably better than none.
+
+![Figure 7](figures/ablation_information_contrasts.png)
+
+**Figure 7.** Conditional V-information gain of each input given the others (BanglaBERT, temperature-scaled,
+95 % cluster-bootstrap CIs).
+
+### 5.4 What determines the level: the question or the stimulus? (RQ4)
+
+**Question form.** Table 4 gives the held-out mutual information between single factors and the level
+(H(Y) = 1.996 bits). The slot alone explains 90.4 % of the label entropy and the question type (the
+interrogative or directive cue) 67.6 %. An explicit reference to the stimulus explains 23.3 %, and the
+subject, class and source of the item each explain less than 0.5 %. Slot and question type together explain
+91.3 %, barely more than the slot alone: because the template ties each slot to a level, the two carry
+largely the same information.
+
+**Table 4.** Held-out mutual information I(X;Y) as a share of H(Y), with 95 % cluster-bootstrap CIs.
+
+| factor | all items | খ + গ items | গ items only |
+|---|---|---|---|
+| slot | 90.4 [89.0, 91.8] | 66.7 | — |
+| question type (cue) | 67.6 [65.5, 69.6] | 36.5 | 4.9 |
+| refers to stimulus | 23.3 | 38.9 | 3.0 |
+| subject | 0.4 | 3.4 | 32.3 |
+| slot + question type | 91.3 | 69.9 | 4.9 |
+| slot + question type + subject | 92.5 | 78.0 | 33.1 |
+
+The informative case is slot গ, where the template level C3 holds for 87.1 % of items and almost all the
+remaining items are labelled C2. Inside গ, the question type explains only 4.9 % of the remaining entropy and an explicit
+reference to the stimulus 3.0 %, whereas the subject explains 32.3 %. The directive ব্যাখ্যা করো ("explain")
+shows the pattern most clearly. It is labelled C2 in খ and C3 in গ; within গ, Bangladesh & Global Studies
+labels it C2 in 41–46 % of items and Business Studies in 15 %, while the other five subjects almost never do
+(at most 6 % in any cell). Whether the question cites the stimulus makes no consistent difference (BGS: 40.5 %
+C2 without a citation, 45.9 % with one).
+
+![Figure 8](figures/qform_information_kha_ga.png)
+
+**Figure 8.** Held-out information about the level carried by each factor in slots খ and গ (share of H(Y)).
+
+**Usable information.** The V-information decomposition (Figure 9) lets the five feature groups compete for the
+1.911 bits that logistic regression can extract (95.7 % of H(Y)). Exact Shapley values assign 36.6 % of H(Y)
+to the slot, 28.4 % to the question wording, 23.9 % to the question form, 5.6 % to the stimulus and 1.3 % to
+metadata; restricted to slots খ and গ the shares are 29.2, 25.7, 18.2, 7.5 and 5.9 %. The Shapley share
+overstates what only the stimulus provides, because Shapley values split redundant information equally among
+the groups that carry it. The conditional quantity is the answer to RQ4: **once the slot and the question are
+known, the stimulus adds 0.0075 bits [0.0018, 0.0126], 0.38 % of H(Y)**, and 0.0055 bits [0.0016, 0.0091]
+once all other groups are known. In খ + গ items the figure is 0.0139 bits [0.0013, 0.0243], about 1.3 % of
+the entropy of those items. The stimulus on its own carries 0.385 bits, but almost all of it is relational:
+question–stimulus overlap features, which mirror the slot (গ and ঘ questions reuse about 2.1 stimulus words,
+ক and খ questions 0.3–0.5), carry 0.359 bits, and the stimulus's own properties (length, numbers, persons,
+quotations, tables) carry about 0.001 bits. The small conditional gain is concentrated in গ items of
+Bangladesh & Global Studies (mean pointwise gain 0.064 bits) and Business Studies (0.047 bits) and is near
+zero elsewhere.
+
+![Figure 9](figures/vinfo_shapley.png)
+
+**Figure 9.** Shapley decomposition of the usable information among the five feature groups (share of H(Y), 95 % cluster-bootstrap CIs).
+
+**Natural experiment.** Many sub-questions recur with near-identical wording under different stimuli. Among
+1,502 such pairs (899 with identical text) the two items receive different labels in 3.5 % of cases (2.0 % for
+identical text; 4.3 % in খ, 0.9 % in গ). Disagreement does not grow with stimulus dissimilarity (logistic
+coefficient 0.91, p = 0.47), but it does across subject boundaries: 2.2 % of same-subject pairs disagree
+against 37.5 % (21 of 56) of cross-subject pairs (coefficient on same subject −3.24, p = 1.6·10⁻²²). Holding the
+question fixed, a different stimulus within the same subject almost never changes the human label (Figure 10).
+
+![Figure 10](figures/matched_pairs_disagreement.png)
+
+**Figure 10.** Label disagreement between matched questions, by stimulus similarity and by subject.
+
+**The model's own view.** SAGT can decide, item by item, how much stimulus evidence to admit, and it learned
+a slot switch (Figure 11). The gate is open for every ঘ item (mean g = 0.996) and shut for every ক, খ and গ
+item (mean g below 0.004), whatever the true level: the three ঘ items labelled C2 keep an open gate. গ questions
+cite the stimulus as often as ঘ questions (75.6 % vs 75.8 %) and reuse as many of its words (overlap 0.210 vs
+0.188), yet their gate stays shut. The gate's correlation with question–stimulus overlap (r = 0.217) equals
+that of the ঘ-slot indicator alone (r = 0.217), so it carries no item-level judgement about the stimulus.
+
+![Figure 11](figures/m11_gate_distribution.png)
+
+**Figure 11.** SAGT stimulus gate per test item (logit scale), coloured by true level; right: template-breaking items only.
+
+### 5.5 How do changes in the stimulus change the level? (RQ5)
+
+**Which stimulus properties go with a different level.** Within the two slots where the level varies, a
+binomial GLM with subject fixed effects (reference: Bangla) and standard errors clustered by stimulus group
+relates the probability of the template level to standardised stimulus properties (Figure 12). In গ
+(4,879 items from the four subjects whose গ labels vary), scenarios built around named persons (OR 0.86
+[0.78, 0.95] per SD) or quoted speech (OR 0.86 [0.79, 0.94]) slightly lower the odds of C3, that is, raise the
+odds of C2. In খ, longer stimuli (OR 1.32 [1.07, 1.64]) and stimuli with tables or data (OR 1.43 [1.03, 1.98])
+slightly raise the odds of the template level C2. Numeric density, multi-part structure, lexical diversity,
+question–stimulus overlap and an explicit reference to the stimulus have no detectable effect in either slot.
+After Holm correction across the 16 stimulus tests only the quoted-speech effect in গ remains significant.
+All these effects are small next to the subject effects: in গ the odds of C3 are 0.006 times as high in
+Bangladesh & Global Studies as in Bangla, 0.024 times in Business Studies and 0.20 times in Civics.
+
+![Figure 12](figures/stimulus_property_forest.png)
+
+**Figure 12.** Odds ratios (per SD) of the template level for stimulus properties, with cluster-robust 95 % CIs.
+
+**What happens when the stimulus is edited.** Holding each test question fixed, we removed its stimulus,
+swapped in another, truncated it, or deleted the words it shares with the question, and re-scored the trained
+models (Table 5, Figure 13).
+
+**Table 5.** Share of test predictions that change under each stimulus edit (95 % cluster-bootstrap CI).
+
+| edit | BanglaBERT `sq` | BanglaBERT `sq_slot` | SAGT `sq_slot` |
+|---|---|---|---|
+| remove the stimulus | 6.6 % [5.7, 7.4] | 1.7 % [1.3, 2.1] | 0.0 % |
+| swap in a same-subject stimulus | 7.2 % [6.4, 8.1] | 1.9 % [1.5, 2.3] | 0.0 % |
+| swap in another subject's stimulus | 7.7 % [6.8, 8.6] | 2.4 % [1.8, 2.9] | 0.0 % |
+| keep the first 75 / 50 / 25 % | 0.9 / 1.6 / 2.4 % | 0.5 / 0.8 / 1.1 % | 0.0 % |
+| delete words shared with the question | 4.2 % [3.5, 4.9] | 0.4 % [0.2, 0.6] | 0.0 % |
+
+When the model knows the slot, no stimulus edit changes more than 2.4 % of its predictions, and the dose–
+response to truncation is monotone but shallow. All changes happen in the variable slots: for BanglaBERT
+`sq_slot`, 5.3–8.0 % of গ predictions and 1.3–1.6 % of খ predictions change under removal or swaps, and none
+in ক or ঘ. Without the slot marker the model leans on the stimulus to locate the question (20–26 % of গ
+predictions change), which shows what the stimulus is used for: recognising the type of sub-question, a role
+the slot fills directly. The direction is informative. Removing the stimulus changes 51 predictions, 32 of
+them from C2 to C3; swapping in another subject's stimulus changes 73, 45 of them from C2 to C3. Without its
+own scenario the model falls back on the template, so the true stimulus is what supports a template-breaking
+C2 prediction for some গ items. This matches the template-breaking analysis of Section 5.3. Deleting the
+words a question shares with its scenario hardly matters once the slot is known (0.4 %) and even raises
+accuracy slightly (0.9725 → 0.9741). SAGT does not change a single prediction under any edit, consistent with
+its gate.
+
+![Figure 13](figures/counterfactual_flip_by_slot.png)
+
+**Figure 13.** Share of predictions changed by each stimulus edit, by slot (shared colour scale).
+
+**Where the model looks.** Integrated Gradients on BanglaBERT `sq_slot` (397 test items: all 117
+template-breaking items and a stratified sample of the rest; median completeness error 1.1 % of the logit
+change) assigns 44 % of the absolute attribution to the stimulus, 36 % to the question and the rest to the slot
+marker. This share reflects length, not reliance: the median stimulus has 64 tokens against 12 for the
+question, and per token the question receives 3.9 times as much attribution (3.4–4.8 times in every slot,
+Figure 14). In signed terms, the stimulus contributes a median of 10 % of the net evidence for the predicted
+level (0.5 % in the model without the slot marker). Taken together with the counterfactual edits and the SAGT
+gate, the attribution confirms that the question carries the evidence and the stimulus is consulted at the
+margin.
+
+![Figure 14](figures/ig_per_token.png)
+
+**Figure 14.** Mean absolute Integrated-Gradients attribution per question token and per stimulus token, by
+slot (BanglaBERT `sq_slot`); labels give the median question/stimulus ratio.
+
+## 6. Discussion
+
+### 6.1 The level is set by the question, not by the stimulus
+
+Seven analyses that make different assumptions agree. Held-out mutual information, V-usable information,
+transformer ablations, matched human labels, a regression on stimulus properties, counterfactual edits and
+the behaviour of a model built to use the stimulus all show that **the cognitive level of a Srijonshil
+sub-question is determined by the question: its slot in the template and the cognitive cue in its
+wording**. Once slot and question are known, the stimulus adds 0.38 % of the label entropy (logistic
+regression) or an amount indistinguishable from zero (BanglaBERT, calibrated). The human labels say the same:
+the same question under a different stimulus of the same subject keeps its level in 97.8 % of pairs, and how
+different the two stimuli are does not matter. Under the magnitude scale used throughout (below 1 % of
+H(Y) negligible), the answer to RQ4 is that the stimulus has a negligible effect on the level.
+
+This is not because the stimulus is ignored by design. Every gold label was assigned with the stimulus in
+view, the গ question is defined by its relation to the scenario, and our models were given every opportunity
+to use it. The stimulus carries little *additional* information because the NCTB template already encodes the
+level in the slot and question writers state the expected operation in the directive (*ব্যাখ্যা করো*,
+*মূল্যায়ন করো*, *তুমি কি একমত?*). The stimulus is shared by all four sub-questions of a creative question, so
+on its own it cannot separate their levels. What it does carry is relational (how much of the scenario a
+question reuses), and that information duplicates the slot. The pattern resembles hypothesis-only and
+question-only baselines in natural language inference and reading comprehension (Gururangan et al., 2018;
+Poliak et al., 2018; Kaushik & Lipton, 2018), with one difference: there the context-free baseline exposes a
+dataset artefact, whereas here the template is the intended design.
+
+### 6.2 Where the stimulus does matter
+
+The stimulus is not irrelevant everywhere. Its effect is confined to slot গ, to the C2-versus-C3 decision, and
+to the subjects where that decision varies (Bangladesh & Global Studies and Business Studies). Three results
+locate it. First, the pointwise information gain of the stimulus is clearly positive only for গ items of these two
+subjects (0.064 and 0.047 bits per item; below 0.004 bits in every other subject × slot cell). Second, when the stimulus of a trained BanglaBERT is removed or replaced, 5–8 % of গ predictions
+change, against at most 1.6 % in খ and none in ক and ঘ, and most changes move a C2 prediction back to the
+template level C3. Third, on the template-breaking items a model trained with a mismatched stimulus makes 21
+more errors than the model with the true stimulus (p = 0.0003). The scenario is therefore read precisely when
+an item departs from the template. Yet the matching scenario is not reliably better than no scenario (18 vs 11
+items, p = 0.26), and in the human labels a cross-subject pair disagrees seventeen times more often than a
+same-subject one (37.5 % vs 2.2 %). The departures are better explained by **subject-specific labelling conventions** than by
+scenario content. The clearest case is the directive *ব্যাখ্যা করো* in গ, which Bangladesh & Global Studies
+labels as C2 (understanding) in 41–46 % of items and five other subjects almost never do, whether or not the
+question cites the scenario.
+
+For the stimulus properties we tested, the answer to RQ5 is narrow. In গ, scenarios built around named
+persons or quoted speech slightly lower the odds of the template level (OR 0.86 per SD); in খ, longer and
+data-bearing stimuli slightly raise the odds of C2. Only the quoted-speech effect survives correction for
+multiple testing, and all are one to two orders of magnitude weaker than the subject effects. Changing the
+stimulus changes the level only at the margin, only in the variable slots, and mostly by restoring the
+template.
+
+### 6.3 Implications for models
+
+**The slot is a strong prior, and template-breaking accuracy is the measure that separates models.** With all
+inputs every trained model lies within 0.6 macro-F1 points of the others and about one point above a
+four-entry lookup table. Benchmarks on creative questions should therefore report accuracy on
+template-breaking items and the question-only setting, where differences between models are real. The BanglaBERT models lead both (0.939 macro-F1 from the
+question; 57–61 % of template-breaking items). BanglaBERT, an ELECTRA-style encoder (Clark et al., 2020)
+pre-trained on a large Bangla corpus, is significantly better than the older BERT-based bangla-bert-base,
+but statistically tied with the multilingual MuRIL and XLM-R from the question alone. Classical TF-IDF models remain strong when the slot is known (0.970), at a
+small fraction of the training cost, but recover only a quarter to a third of the template-breaking items.
+Boosting Bloom-verb features (Gani et al., 2024) adds nothing once question-type cues are explicit.
+
+**A model built to use the stimulus learned not to.** SAGT gives the stimulus its own encoder,
+question-to-stimulus attention and an inspectable gate. Its gate converged to a slot switch: open for every
+ঘ item, shut for everything else, whatever the true level or the scenario. Its predictions are invariant to
+every stimulus edit we applied, including deletion. This negative result is informative rather than a
+failure of optimisation: with a gate free to admit the stimulus wherever it reduces the loss, the training
+signal did not reward admitting it. An architecture that reads the stimulus more closely is unlikely to help
+until labels depend on the stimulus more than they do in current data.
+
+**Absolute attribution is a poor guide to reliance on a long input.** Integrated Gradients assigns the
+stimulus a large share of the absolute attribution simply because it has many more tokens than the question.
+Per-token and signed measures, the gate and counterfactual edits give a consistent picture; absolute
+attribution shares on their own would have overstated the stimulus.
+
+### 6.4 Implications for assessment practice
+
+For item writers and reviewers the results are reassuring: an item's intended cognitive level is legible from
+the question itself, so an automated checker that reads the question and its slot can flag mismatches without
+reading the scenario. Swapping or editing the scenario of an existing item is unlikely to change the level
+it measures, as long as the question's directive stays the same. The subject differences point to a practical
+step: the boards and annotators should agree on how গ items phrased as *ব্যাখ্যা করো* are to be classified,
+since the same wording receives C2 in one subject and C3 in another. A level classifier cannot assess the
+quality of a scenario; that remains a task for human review.
+
+### 6.5 Limitations
+
+* **Annotation.** Each item has one label assigned by the research team and reviewed for consistency; no
+  independent second annotation was available, so inter-annotator agreement could not be measured. 63 items
+  whose text recurs with conflicting labels set an upper bound of 99.88 % for any text-only classifier.
+* **Few informative items.** Only 117 test items (3.8 %) break the template, 81 of them in one subject, so
+  template-breaking accuracies have wide intervals and per-subject results for the three small subjects rest
+  on 28–68 test items.
+* **Single training runs.** Each transformer and each ablation setting was trained once (seed 42) to fit the
+  GPU budget. Our intervals cover test-sample variation but not training-seed variation; contrasts of
+  ±0.02 bits between single runs should not be over-read. The `--full` option of the released code adds
+  seed replicates.
+* **Truncation.** Cross-encoders see the first 256 tokens of the pair (320 for M7 and M9) and SAGT the first
+  192 stimulus tokens, so the tail of long stimuli is unseen; the truncation experiment suggests the effect is
+  small (≤ 1.1 % flips at 25 % length).
+* **Counterfactual edits are out of distribution.** Empty, swapped and truncated stimuli never occur in
+  training, so counterfactual flip rates measure model sensitivity, not how human annotators would relabel
+  an edited item.
+* **Scope.** The data cover seven subjects and classes 6–12 of the Bangladeshi curriculum and the C1–C4 scale;
+  conclusions about the stimulus apply to this template-based format and need not transfer to free-form
+  scenario-based assessment.
+
+### 6.6 Ethical considerations
+
+The data come from published textbooks, guidebooks and examination papers and contain no personal
+information about students. Automatic level classification is intended to support, not replace, teachers
+and item reviewers: a model that agrees with the template 96 % of the time can lend false confidence to a
+mislabelled item, and the subject-specific conventions we document show that "correct" labels are partly a
+matter of local practice. Predictions should be used to prioritise human review, not to grade students or
+reject items automatically.
+
+## 7. Conclusion
+
+We built SrijonBloom, a cleaned and documented dataset of 5,129 Bangla creative questions and 20,502
+sub-questions from seven subjects, labelled with Bloom levels C1–C4. On it we benchmarked eleven models from
+every family in the Bloom-classification literature under one leakage-safe protocol, and asked whether the
+level of a sub-question depends on its উদ্দীপক.
+
+**Models (RQ2).** From the question alone, BanglaBERT is the strongest classifier (0.939 macro-F1), ahead of
+recurrent, classical and rule-based models and bangla-bert-base, and statistically tied with MuRIL, XLM-R
+and the BanglaBERT–BiLSTM hybrid. With
+slot and stimulus every model reaches 0.967–0.973, about one point above the slot template alone (0.962). The
+remaining difficulty is concentrated in the 3.8 % of items that break the template, of which the best model
+recovers 57 %, and in Bangladesh & Global Studies. Models transfer to an unseen subject with a loss of about
+eight macro-F1 points from the question alone.
+
+**The stimulus (RQ3–RQ5).** The cognitive level is determined by the question, its slot and its cognitive cue.
+Once these are known, the stimulus adds 0.38 % of the label entropy, it does not improve any model
+significantly, and a random stimulus from the same subject serves equally well overall. Human labels of the
+same question under different stimuli of the same subject agree in 97.8 % of cases. The stimulus matters at
+the margin: in slot গ, for the C2-versus-C3 decision, in two subjects, where a model does read the scenario
+and a mismatched scenario misleads it. Even there, the departures from the template follow subject-specific
+labelling conventions more than scenario content, and changes to the stimulus move a model's prediction
+mostly back to the template level. A model given its own channel and gate for the stimulus learned to shut it
+for every slot except ঘ and to ignore stimulus edits entirely.
+
+**Answer to the motivating question.** Does the cognitive level depend on the উদ্দীপক? Almost not: by less than
+half a percent of the label uncertainty once the question is known. It depends on the question type and its
+position in the creative question, and the residual variation reflects how each subject labels its গ
+questions. Changing the stimulus changes the level only rarely, only in গ, and mostly towards the template.
+
+**Future work.** (1) A second, independent annotation of the template-breaking and গ items, to measure
+agreement and to harmonise the subject conventions we found. (2) Seed-replicated training and larger
+template-breaking samples, to narrow the intervals around the hardest items. (3) Controlled item writing, in
+which teachers write several scenarios for one question and label each, to test stimulus effects with
+human relabelling rather than model edits. (4) Extending the benchmark to C5–C6 and to other
+scenario-based formats, where the scenario may carry more of the cognitive demand.
+
+### Data and code availability
+
+The cleaning pipeline, splits, all eleven models, the stimulus-effect analyses and the scripts that regenerate
+every table and figure in this paper are released with the dataset (repository root `README.md`;
+`scripts/run_all.sh` or `scripts/run_all.ps1`).
 
 ## References
 
@@ -393,6 +822,8 @@ Gani, et al. (2024). Towards enhanced assessment question classification: A stud
 Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K. (2021). Datasheets for datasets. *Communications of the ACM, 64*(12), 86–92.
 
 Ghosh, K., & Senapati, A. (2021). Technical domain classification of Bangla text using BERT.
+
+Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On calibration of modern neural networks. In *ICML 2017*, 1321–1330.
 
 Gururangan, S., Swayamdipta, S., Levy, O., Schwartz, R., Bowman, S. R., & Smith, N. A. (2018). Annotation artifacts in natural language inference data. In *NAACL 2018*.
 

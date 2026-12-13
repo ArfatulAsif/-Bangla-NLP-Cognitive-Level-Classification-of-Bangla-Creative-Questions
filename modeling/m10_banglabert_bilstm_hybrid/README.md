@@ -40,4 +40,29 @@ python -m modeling.m10_banglabert_bilstm_hybrid.train
 Full report: [`report/REPORT.md`](report/REPORT.md).
 
 <!-- AUTO-RESULTS:START -->
+## Results (auto-generated)
+
+Full training & testing report: [`report/REPORT.md`](report/REPORT.md)
+
+| setting | accuracy | macro_f1 [95% CI] | qwk | noncanonical_accuracy |
+|---|---|---|---|---|
+| q | 0.9394 | 0.9390 [0.930, 0.948] | 0.9717 | 0.6068 |
+| sq_slot | 0.9734 | 0.9734 [0.967, 0.979] | 0.9875 | 0.4701 |
+
+Per-subject macro-F1 (combined model):
+
+| subject | q | sq_slot |
+|---|---|---|
+| BGS | 0.8572 | 0.8988 |
+| BAN | 0.9774 | 0.9970 |
+| BUS | 0.9363 | 0.9785 |
+| CIV | 0.9314 | 0.9820 |
+| HOM | 0.8769 | 1.0000 |
+| AGR | 0.8927 | 1.0000 |
+| ISL | 0.8979 | 1.0000 |
+| ALL | 0.9390 | 0.9734 |
+
+![settings](report/figures/settings_macro_f1.png)
+
+![per-subject](report/figures/per_subject_macro_f1.png)
 <!-- AUTO-RESULTS:END -->

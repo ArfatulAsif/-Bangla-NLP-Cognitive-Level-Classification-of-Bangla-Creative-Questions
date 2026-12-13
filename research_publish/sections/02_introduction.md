@@ -59,12 +59,14 @@ the third and add two more:
    intervals and paired significance tests (Sections 4–5).
 3. **SAGT**, a Stimulus-Aware Gated Transformer that encodes the question and the stimulus separately, reads
    the stimulus through question-to-stimulus cross-attention, admits it through an inspectable scalar gate,
-   and is trained with an ordinal loss (Section 4.3).
+   and is trained with an ordinal loss (Section 4.3). It matches the strongest transformers, and its gate
+   gives a model-internal answer to the stimulus question (Section 5.4).
 4. **A triangulated analysis of stimulus dependence** combining held-out mutual information, V-usable
-   information with Shapley attribution (Xu et al., 2020; Ethayarajh et al., 2022), seed-replicated
-   transformer ablations with a placebo stimulus, a natural experiment on matched questions, cluster-robust
+   information with Shapley attribution (Xu et al., 2020; Ethayarajh et al., 2022), transformer
+   ablations with a placebo stimulus, a natural experiment on matched questions, cluster-robust
    regression on stimulus properties, counterfactual stimulus interventions and Integrated Gradients
-   (Sections 4.4 and 5.4).
-5. **Practical findings**: the slot template alone explains 90 % of the label entropy; the stimulus adds
-   little measurable information once the question is known; and the residual departures from the template
-   are explained by subject-specific annotation conventions rather than by stimulus content.
+   (Sections 4.4 and 5.3–5.5).
+5. **Findings**: the slot template alone explains 90 % of the label entropy and scores 0.962 macro-F1; once
+   the question is known the stimulus adds 0.38 % of the label entropy and improves no model significantly;
+   its influence is confined to the C2-versus-C3 decision in slot গ; and the residual departures from the
+   template follow subject-specific annotation conventions rather than stimulus content.

@@ -44,4 +44,31 @@ python -m modeling.m04_bilstm_attention.train
 GPU recommended (~1–2 min per setting on an RTX 3050). Full report: [`report/REPORT.md`](report/REPORT.md).
 
 <!-- AUTO-RESULTS:START -->
+## Results (auto-generated)
+
+Full training & testing report: [`report/REPORT.md`](report/REPORT.md)
+
+| setting | accuracy | macro_f1 [95% CI] | qwk | noncanonical_accuracy |
+|---|---|---|---|---|
+| q | 0.9271 | 0.9267 [0.917, 0.936] | 0.9634 | 0.2821 |
+| q_slot | 0.9683 | 0.9682 [0.961, 0.974] | 0.9858 | 0.3590 |
+| sq | 0.9271 | 0.9264 [0.917, 0.936] | 0.9651 | 0.4530 |
+| sq_slot | 0.9686 | 0.9685 [0.962, 0.975] | 0.9860 | 0.3675 |
+
+Per-subject macro-F1 (combined model):
+
+| subject | q | q_slot | sq | sq_slot |
+|---|---|---|---|---|
+| BGS | 0.8437 | 0.8919 | 0.8416 | 0.8845 |
+| BAN | 0.9683 | 0.9977 | 0.9630 | 0.9977 |
+| BUS | 0.9232 | 0.9644 | 0.9311 | 0.9671 |
+| CIV | 0.9081 | 0.9864 | 0.8994 | 0.9909 |
+| HOM | 0.8602 | 1.0000 | 0.8070 | 1.0000 |
+| AGR | 0.8561 | 0.9641 | 0.9282 | 1.0000 |
+| ISL | 0.9262 | 0.9705 | 0.9262 | 0.9705 |
+| ALL | 0.9267 | 0.9682 | 0.9264 | 0.9685 |
+
+![settings](report/figures/settings_macro_f1.png)
+
+![per-subject](report/figures/per_subject_macro_f1.png)
 <!-- AUTO-RESULTS:END -->

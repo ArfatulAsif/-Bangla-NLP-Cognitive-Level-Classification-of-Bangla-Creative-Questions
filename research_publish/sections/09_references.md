@@ -30,6 +30,8 @@ Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé I
 
 Ghosh, K., & Senapati, A. (2021). Technical domain classification of Bangla text using BERT.
 
+Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On calibration of modern neural networks. In *ICML 2017*, 1321–1330.
+
 Gururangan, S., Swayamdipta, S., Levy, O., Schwartz, R., Bowman, S. R., & Smith, N. A. (2018). Annotation artifacts in natural language inference data. In *NAACL 2018*.
 
 Haris, S. S., & Omar, N. (2012). A rule-based approach in Bloom's taxonomy question classification through natural language processing. In *7th International Conference on Computing and Convergence Technology (ICCCT)*.

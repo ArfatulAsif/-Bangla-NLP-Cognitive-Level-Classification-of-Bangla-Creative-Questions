@@ -25,7 +25,6 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.spatial.distance import jensenshannon
 from sklearn.metrics import f1_score
 
 from analysis.stimulus_effect.common import FIGS, TABLES, cluster_bootstrap_mean, ensure_out
@@ -80,6 +79,16 @@ def score(model, te, cf, setting, gate=False):
     return res
 
 
+def js_divergence(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+    """Row-wise Jensen-Shannon divergence in bits. Computed directly (not as scipy's distance squared)
+    because the distance takes a square root of values that rounding can push slightly below zero."""
+    p = np.clip(p, 1e-12, 1); p = p / p.sum(1, keepdims=True)
+    q = np.clip(q, 1e-12, 1); q = q / q.sum(1, keepdims=True)
+    m = 0.5 * (p + q)
+    js = 0.5 * (p * np.log2(p / m)).sum(1) + 0.5 * (q * np.log2(q / m)).sum(1)
+    return np.clip(js, 0, 1)
+
+
 def effects(te, res, model_name):
     y = te["label_id"].to_numpy()
     p0 = res["original"][0]
@@ -90,7 +99,7 @@ def effects(te, res, model_name):
         p, g = res[name]
         pred = p.argmax(1)
         el = p @ LEVELS
-        js = np.array([jensenshannon(a, b, base=2) for a, b in zip(p0, p)]) ** 2
+        js = js_divergence(p0, p)
         flip = (pred != pred0).astype(float)
         m_flip, lo_f, hi_f, _ = cluster_bootstrap_mean(flip, te["qid"].to_numpy(), n_boot=300)
         row = {"model": model_name, "intervention": name, "accuracy": float((pred == y).mean()),
@@ -169,18 +178,23 @@ def run(n_max: int | None = None):
     savefig(fig, FIGS / "counterfactual_effects.png")
 
     # figure 2: flip rate by slot (heatmap per model)
-    fig, axes = plt.subplots(1, len(names), figsize=(5 * len(names), 3.6), squeeze=False)
-    for ax, n in zip(axes[0], names):
+    # One colour scale for all panels so that the models can be compared by eye.
+    vmax = max(10.0, float(eff_slot[eff_slot["intervention"].isin(ints)]["flip_rate"].max() * 100))
+    fig, axes = plt.subplots(1, len(names), figsize=(4.2 * len(names) + 1.2, 3.6), squeeze=False, sharey=True)
+    for j, (ax, n) in enumerate(zip(axes[0], names)):
         m = eff_slot[eff_slot["model"] == n].pivot(index="intervention", columns="slot", values="flip_rate").loc[ints][SLOTS] * 100
-        ax.imshow(m.values, cmap=SEQ_CMAP, vmin=0, vmax=max(10, m.values.max()), aspect="auto")
+        ax.imshow(m.values, cmap=SEQ_CMAP, vmin=0, vmax=vmax, aspect="auto")
         ax.set_xticks(range(4)); ax.set_xticklabels(SLOTS)
-        ax.set_yticks(range(len(ints))); ax.set_yticklabels(ints)
+        ax.set_yticks(range(len(ints)))
+        if j == 0:
+            ax.set_yticklabels(ints)
         ax.grid(False)
         for i in range(m.shape[0]):
             for k in range(m.shape[1]):
                 v = m.values[i, k]
-                ax.text(k, i, f"{v:.1f}", ha="center", va="center", fontsize=8, color="white" if v > 0.55 * max(10, m.values.max()) else TEXT)
-        ax.set_title(f"{n}: flip rate (%) by slot")
+                ax.text(k, i, f"{v:.1f}", ha="center", va="center", fontsize=8, color="white" if v > 0.55 * vmax else TEXT)
+        ax.set_title(n)
+    fig.suptitle("Prediction flip rate (%) by slot under each stimulus edit (shared colour scale)", y=1.03)
     savefig(fig, FIGS / "counterfactual_flip_by_slot.png")
 
     # figure 3: dose-response
