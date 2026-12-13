@@ -41,7 +41,7 @@ Settings: `slot` = Slot only (structural prior); `q` = Question only (slot-blind
 
 ### Setting `slot` - Slot only (structural prior)
 
-Accuracy **0.9621**, macro-F1 **0.9621** (95% CI 0.955-0.969), QWK 0.9834, MCC 0.9504, log-loss 0.1329, ECE 0.0037. Non-canonical items: 117, accuracy on them 0.0000; the model departs from the slot template on 0.00% of items and is right nan% of those times.
+Accuracy **0.9621**, macro-F1 **0.9621** (95% CI 0.955-0.969), QWK 0.9834, MCC 0.9504, log-loss 0.1329, ECE 0.0037. Non-canonical items: 117, accuracy on them 0.0000; the model never departs from the slot template.
 
 | level | precision | recall | f1 | support |
 |---|---|---|---|---|

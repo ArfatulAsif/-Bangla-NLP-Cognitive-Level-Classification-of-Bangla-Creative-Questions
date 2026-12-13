@@ -366,13 +366,18 @@ def build_report(cfg, combined, subj_eval, ps, loso, best_runs, train_info, figs
         plotting.per_class_bars(m, f"Per-class precision / recall / F1 ({s})", figs / f"per_class_{s}.png")
         plotting.reliability(y, pdf[[f"p_{l}" for l in LABELS]].to_numpy(), f"Calibration ({s})", figs / f"calibration_{s}.png")
         pc = pd.DataFrame(m["per_class"]).T.reset_index().rename(columns={"index": "level"})
+        dep_rate, dep_prec = m.get("pred_departure_rate", 0) or 0, m.get("departure_precision")
+        if dep_rate > 0 and dep_prec is not None and np.isfinite(dep_prec):
+            departure = (f"the model departs from the slot template on {100*dep_rate:.2f}% of items "
+                         f"and is right {100*dep_prec:.1f}% of those times.")
+        else:
+            departure = "the model never departs from the slot template."
         md += [f"### Setting `{s}` - {SETTING_DESCRIPTIONS[s]}", "",
                f"Accuracy **{m['accuracy']:.4f}**, macro-F1 **{m['macro_f1']:.4f}** "
                f"(95% CI {m['macro_f1_ci'][0]:.3f}-{m['macro_f1_ci'][1]:.3f}), QWK {m['qwk']:.4f}, MCC {m['mcc']:.4f}, "
                f"log-loss {m.get('log_loss', float('nan')):.4f}, ECE {m.get('ece', float('nan')):.4f}. "
                f"Non-canonical items: {m.get('n_noncanonical', 0)}, accuracy on them "
-               f"{m.get('noncanonical_accuracy', float('nan')):.4f}; the model departs from the slot template on "
-               f"{100*m.get('pred_departure_rate', 0):.2f}% of items and is right {100*(m.get('departure_precision') or 0):.1f}% of those times.",
+               f"{m.get('noncanonical_accuracy', float('nan')):.4f}; {departure}",
                "", md_table(pc, ".4f"), "",
                f"![cm](figures/confusion_{s}.png)", "", f"![pc](figures/per_class_{s}.png)", "",
                f"![cal](figures/calibration_{s}.png)", ""]
