@@ -1,0 +1,36 @@
+{
+  "n_creative_questions": 5132,
+  "n_subquestions": 20502,
+  "n_exact_duplicates_removed": 16,
+  "n_dropped_subquestions": 6,
+  "label_counts": {
+    "C2": 5640,
+    "C1": 5285,
+    "C4": 5113,
+    "C3": 4464
+  },
+  "split_counts": {
+    "train": 14320,
+    "val": 3094,
+    "test": 3088
+  },
+  "noncanonical_rate": 0.040239976587649995,
+  "label_conflicts": {
+    "n_unique_questions": 18236,
+    "n_repeated_questions": 1513,
+    "n_conflicting_questions": 25,
+    "n_items_in_conflicting_questions": 63,
+    "text_only_accuracy_ceiling": 0.9987806067700712,
+    "slot_text_accuracy_ceiling": 0.9995122427080285
+  },
+  "near_dup_threshold": 0.85,
+  "seed": 42,
+  "normalisation_step_counts": {
+    "nfc": 17247,
+    "punctuation": 2768,
+    "invisible": 66,
+    "whitespace": 20,
+    "digits": 467,
+    "markup": 1
+  }
+}

@@ -1,0 +1,17 @@
+tokenizer,field,texts_with_unk_%,unk_token_%,mean_tokens
+csebuetnlp/banglabert,question (raw),50.79728873067732,6.543698825204699,13.149851270297948
+csebuetnlp/banglabert,question (normalised),0.0,0.0,13.360306311579357
+csebuetnlp/banglabert,stimulus (raw),77.70415123757553,8.146046009735993,63.93704930812707
+csebuetnlp/banglabert,stimulus (normalised),0.0,0.0,64.66185928668875
+sagorsarker/bangla-bert-base,question (raw),6.144243429073,0.320862329134997,20.9728873067733
+sagorsarker/bangla-bert-base,question (normalised),6.126231587162228,0.31832008544137375,21.05360452638767
+sagorsarker/bangla-bert-base,stimulus (raw),26.427596959656984,0.42727185521519473,97.52173065679204
+sagorsarker/bangla-bert-base,stimulus (normalised),26.36912882479049,0.42593251438096874,97.50808809198986
+google/muril-base-cased,question (raw),0.0731457551080119,0.005457305114518137,14.296825474228312
+google/muril-base-cased,question (normalised),0.00487757291971515,0.0003422629743336996,14.250951126719345
+google/muril-base-cased,stimulus (raw),0.7211069966868057,0.010263010446080361,70.26271681933346
+google/muril-base-cased,stimulus (normalised),0.019489378288832584,0.000279831429546841,69.64685246540635
+xlm-roberta-base,question (raw),0.0,0.0,21.633295947725166
+xlm-roberta-base,question (normalised),0.0,0.0,21.76748609891718
+xlm-roberta-base,stimulus (raw),0.0,0.0,102.0249464042097
+xlm-roberta-base,stimulus (normalised),0.0,0.0,102.03858896901188

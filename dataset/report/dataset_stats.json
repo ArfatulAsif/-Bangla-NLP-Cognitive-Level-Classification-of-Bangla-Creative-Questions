@@ -1,0 +1,14 @@
+{
+  "creative_questions": 5129,
+  "sub_questions": 20502,
+  "label_counts": {
+    "C2": 5640,
+    "C1": 5285,
+    "C4": 5113,
+    "C3": 4464
+  },
+  "noncanonical_rate": 0.040239976587649995,
+  "slot_prior_accuracy": 0.95976002341235,
+  "median_question_words": 9.0,
+  "median_stimulus_words": 49.0
+}
