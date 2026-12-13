@@ -1,0 +1,2 @@
+best,vs,n,delta_macro_f1,delta_ci_lo,delta_ci_hi,best_only_correct,other_only_correct,mcnemar_p,p_holm,significant
+TF-IDF + Linear SVM,Rule-based question-type classifier,3088,0.0,0.0,0.0,238,67,1.2847274429070604e-23,1.2847274429070604e-23,True

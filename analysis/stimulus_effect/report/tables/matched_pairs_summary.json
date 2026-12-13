@@ -1,0 +1,20 @@
+{
+  "n_pairs": 1502,
+  "logit_disagree_on_stim_dissimilarity": {
+    "coef": 0.9123760792481639,
+    "p_value": 0.469812192887751,
+    "same_subject_coef": -3.23983329322883,
+    "same_subject_p": 1.5874338989232387e-22
+  },
+  "disagreement_rate": 0.035286284953395475,
+  "disagreement_rate_identical_text": 0.020022246941045607,
+  "n_identical_text_pairs": 899,
+  "disagreement_by_slot": {
+    "ga": 0.00911854103343465,
+    "kha": 0.042625745950554135
+  },
+  "disagreement_same_vs_cross_subject": {
+    "0": 0.375,
+    "1": 0.022130013831258646
+  }
+}

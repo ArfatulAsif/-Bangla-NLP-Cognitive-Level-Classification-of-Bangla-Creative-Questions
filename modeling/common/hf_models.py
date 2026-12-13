@@ -159,6 +159,24 @@ class HFClassifier(TorchTextClassifier):
             '{"model_name": "%s", "head": "%s", "setting": "%s", "max_len_pair": %d, "max_len_single": %d}' % (
                 self.model_name, self.head_type, self.setting, self.max_len_pair, self.max_len_single), encoding="utf-8")
 
+    @classmethod
+    def load(cls, path) -> "HFClassifier":
+        """Restore a checkpoint written by ``save`` (used by analysis and inference)."""
+        import json
+        from pathlib import Path
+
+        from modeling.common.torch_base import DEVICE
+
+        path = Path(path)
+        meta = json.loads((path / "meta.json").read_text(encoding="utf-8"))
+        obj = cls(meta["model_name"], seed=0, max_len_single=meta["max_len_single"], max_len_pair=meta["max_len_pair"],
+                  head=meta["head"])
+        obj.setting = meta["setting"]
+        obj.model = EncoderClassifier(meta["model_name"], meta["head"]).to(DEVICE)
+        obj.model.load_state_dict(torch.load(path / "model.pt", map_location=DEVICE))
+        obj.model.eval()
+        return obj
+
     def hyperparameters(self):
         h = super().hyperparameters()
         h.update({"batch_size_single": self.batch_size_single, "batch_size_pair": self.batch_size_pair,

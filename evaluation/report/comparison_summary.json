@@ -1,0 +1,30 @@
+{
+  "best_per_setting": {
+    "q": {
+      "model": "TF-IDF + Linear SVM",
+      "macro_f1": 0.9194874804431205,
+      "accuracy": 0.9203367875647668
+    },
+    "q_slot": {
+      "model": "TF-IDF + Linear SVM",
+      "macro_f1": 0.967278349858302,
+      "accuracy": 0.9672927461139896
+    },
+    "sq": {
+      "model": "TF-IDF + Linear SVM",
+      "macro_f1": 0.9235074823738284,
+      "accuracy": 0.9242227979274612
+    },
+    "sq_slot": {
+      "model": "TF-IDF + Linear SVM",
+      "macro_f1": 0.968240186117065,
+      "accuracy": 0.9682642487046632
+    },
+    "slot": {
+      "model": "Rule-based question-type classifier",
+      "macro_f1": 0.9620675847925164,
+      "accuracy": 0.9621113989637304
+    }
+  },
+  "n_models": 2
+}

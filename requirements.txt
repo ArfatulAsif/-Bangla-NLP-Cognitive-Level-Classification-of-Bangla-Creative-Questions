@@ -1,0 +1,32 @@
+# Python 3.9 - 3.11. Versions below are the ones the reported results were produced with.
+#
+# PyTorch: install the build matching your CUDA first, e.g.
+#   pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+# then:
+#   pip install -r requirements.txt
+
+torch>=2.1
+transformers==4.57.6
+huggingface-hub>=0.34,<1.0      # transformers 4.57 requires hub < 1.0
+tokenizers>=0.22,<0.23
+sentencepiece>=0.2              # MuRIL / XLM-R tokenizers
+protobuf>=4.25
+
+numpy>=1.26,<2.0
+pandas>=2.2
+scipy>=1.13
+scikit-learn>=1.5
+statsmodels>=0.14
+gensim>=4.3                     # skip-gram word2vec for the RNN baselines
+
+matplotlib>=3.8
+seaborn>=0.13
+openpyxl>=3.1                   # reading dataset/raw/dataset.xlsx
+tqdm>=4.66
+
+# Optional: official BanglaBERT text normaliser (the pipeline has its own
+# normaliser and does not require it)
+# normalizer @ git+https://github.com/csebuetnlp/normalizer
+
+# Tests
+pytest>=8

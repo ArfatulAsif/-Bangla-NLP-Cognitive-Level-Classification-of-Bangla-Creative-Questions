@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Large artefacts: checkpoints, cached predictions, embeddings
+artifacts/
+*.pt
+*.bin
+*.safetensors
+*.npz
+
+# Run logs and quick smoke-test reports
+logs/
+**/report_quick/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*.xlsx

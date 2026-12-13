@@ -1,0 +1,38 @@
+{
+  "all": {
+    "subset": "all items",
+    "H_Y_bits": 1.9956696958278513,
+    "total_usable_bits": 1.9113950487424516,
+    "stim_given_all_bits": 0.005525009769068889,
+    "stim_given_all_ci": [
+      0.0016361290798314221,
+      0.009102289281998393
+    ],
+    "stim_given_question_and_slot_bits": 0.0074982370558343,
+    "stim_given_question_and_slot_ci": [
+      0.0017831954627829884,
+      0.012613407495868558
+    ],
+    "stim_alone_bits": 0.38485602389755813,
+    "qtext_alone_bits": 1.6683835858480434,
+    "slot_alone_bits": 1.8037661711697954
+  },
+  "kha_ga": {
+    "subset": "kha + ga items",
+    "H_Y_bits": 1.0897163178567078,
+    "total_usable_bits": 0.9420253768617801,
+    "stim_given_all_bits": 0.010014844374473642,
+    "stim_given_all_ci": [
+      0.0029233263490671207,
+      0.01706927682312974
+    ],
+    "stim_given_question_and_slot_bits": 0.013867678118161142,
+    "stim_given_question_and_slot_ci": [
+      0.0013263708070032753,
+      0.024342455336920844
+    ],
+    "stim_alone_bits": 0.22665975744557915,
+    "qtext_alone_bits": 0.7422844613826659,
+    "slot_alone_bits": 0.7261680451236201
+  }
+}
