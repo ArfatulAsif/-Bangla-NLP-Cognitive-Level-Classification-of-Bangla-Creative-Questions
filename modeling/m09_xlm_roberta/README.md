@@ -34,4 +34,29 @@ python -m modeling.m09_xlm_roberta.train
 Full report: [`report/REPORT.md`](report/REPORT.md).
 
 <!-- AUTO-RESULTS:START -->
+## Results (auto-generated)
+
+Full training & testing report: [`report/REPORT.md`](report/REPORT.md)
+
+| setting | accuracy | macro_f1 [95% CI] | qwk | noncanonical_accuracy |
+|---|---|---|---|---|
+| q | 0.9365 | 0.9361 [0.927, 0.945] | 0.9682 | 0.3675 |
+| sq_slot | 0.9696 | 0.9696 [0.963, 0.976] | 0.9863 | 0.2821 |
+
+Per-subject macro-F1 (combined model):
+
+| subject | q | sq_slot |
+|---|---|---|
+| BGS | 0.8724 | 0.8943 |
+| BAN | 0.9737 | 0.9977 |
+| BUS | 0.9263 | 0.9635 |
+| CIV | 0.9362 | 0.9955 |
+| HOM | 0.8181 | 1.0000 |
+| AGR | 0.8542 | 1.0000 |
+| ISL | 0.9283 | 1.0000 |
+| ALL | 0.9361 | 0.9696 |
+
+![settings](report/figures/settings_macro_f1.png)
+
+![per-subject](report/figures/per_subject_macro_f1.png)
 <!-- AUTO-RESULTS:END -->

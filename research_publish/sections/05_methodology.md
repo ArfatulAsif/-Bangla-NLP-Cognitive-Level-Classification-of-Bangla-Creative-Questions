@@ -117,10 +117,12 @@ We use seven complementary designs, each answering a different part of the quest
 
 ### 4.5 Evaluation protocol
 
-All models use the same split and are evaluated in three **scopes**: *combined* (one model for all subjects),
-*per subject* (the combined model evaluated on each subject's test items, and subject-specific models where
-a subject has enough training data), and *leave-one-subject-out* (LOSO: train on six subjects, test on all
-items of the seventh). **Metrics**: accuracy, macro-F1 (primary), weighted F1, macro precision and recall,
+All models use the same split and are evaluated in three **scopes**: *combined* (one model for all subjects;
+every model), *per subject* (the combined model evaluated on each subject's test items for every model, plus
+subject-specific models for M1–M6 and M11; classical models are trained for every subject, recurrent models
+for subjects with at least 300 training items and transformers for subjects with at least 1,000), and
+*leave-one-subject-out* (LOSO: train on six subjects, test on all items of the seventh; M1–M6, question-only
+setting for M6). To fit the GPU budget, M7–M10 are trained on the `q` and `sq_slot` settings only. **Metrics**: accuracy, macro-F1 (primary), weighted F1, macro precision and recall,
 Matthews correlation, quadratic-weighted κ (QWK, for the ordinal levels), mean absolute level error, log-loss,
 expected calibration error (15 bins), per-class F1, and **non-canonical accuracy**. **Uncertainty**: 95 %
 confidence intervals from a cluster bootstrap over creative questions (1,000 resamples), since the four

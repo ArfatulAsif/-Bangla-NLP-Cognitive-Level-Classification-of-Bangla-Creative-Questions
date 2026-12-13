@@ -35,4 +35,29 @@ python -m modeling.m07_bangla_bert_base.train
 Full report: [`report/REPORT.md`](report/REPORT.md).
 
 <!-- AUTO-RESULTS:START -->
+## Results (auto-generated)
+
+Full training & testing report: [`report/REPORT.md`](report/REPORT.md)
+
+| setting | accuracy | macro_f1 [95% CI] | qwk | noncanonical_accuracy |
+|---|---|---|---|---|
+| q | 0.9239 | 0.9231 [0.913, 0.933] | 0.9617 | 0.3675 |
+| sq_slot | 0.9673 | 0.9672 [0.960, 0.974] | 0.9851 | 0.3932 |
+
+Per-subject macro-F1 (combined model):
+
+| subject | q | sq_slot |
+|---|---|---|
+| BGS | 0.8458 | 0.8854 |
+| BAN | 0.9691 | 0.9977 |
+| BUS | 0.9058 | 0.9621 |
+| CIV | 0.9084 | 0.9909 |
+| HOM | 0.8274 | 0.9749 |
+| AGR | 0.8143 | 0.9641 |
+| ISL | 0.9264 | 1.0000 |
+| ALL | 0.9231 | 0.9672 |
+
+![settings](report/figures/settings_macro_f1.png)
+
+![per-subject](report/figures/per_subject_macro_f1.png)
 <!-- AUTO-RESULTS:END -->

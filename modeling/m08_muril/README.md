@@ -34,4 +34,29 @@ python -m modeling.m08_muril.train
 Full report: [`report/REPORT.md`](report/REPORT.md).
 
 <!-- AUTO-RESULTS:START -->
+## Results (auto-generated)
+
+Full training & testing report: [`report/REPORT.md`](report/REPORT.md)
+
+| setting | accuracy | macro_f1 [95% CI] | qwk | noncanonical_accuracy |
+|---|---|---|---|---|
+| q | 0.9349 | 0.9345 [0.925, 0.943] | 0.9688 | 0.3248 |
+| sq_slot | 0.9712 | 0.9712 [0.965, 0.977] | 0.9870 | 0.5299 |
+
+Per-subject macro-F1 (combined model):
+
+| subject | q | sq_slot |
+|---|---|---|
+| BGS | 0.8567 | 0.8927 |
+| BAN | 0.9714 | 0.9977 |
+| BUS | 0.9291 | 0.9722 |
+| CIV | 0.9267 | 0.9909 |
+| HOM | 0.9260 | 1.0000 |
+| AGR | 0.8561 | 0.9641 |
+| ISL | 0.9411 | 0.9705 |
+| ALL | 0.9345 | 0.9712 |
+
+![settings](report/figures/settings_macro_f1.png)
+
+![per-subject](report/figures/per_subject_macro_f1.png)
 <!-- AUTO-RESULTS:END -->

@@ -177,6 +177,24 @@ By true level:
 | C3 | 0.002 | 0.000 | 0.035 |
 | C4 | 0.995 | 0.996 | 0.036 |
 
+Share of items whose gate is open (g > 0.5), by slot (rows) and true level (columns):
+
+| slot | C1 | C2 | C3 | C4 |
+|---|---|---|---|---|
+| ka | 0.000 |  |  |  |
+| kha | 0.000 | 0.000 |  | 0.000 |
+| ga |  | 0.000 | 0.001 |  |
+| gha |  | 1.000 |  | 1.000 |
+
+Template-breaking items only: share with an open gate, by slot and true level:
+
+| slot | label | mean | count |
+|---|---|---|---|
+| ga | C2 | 0.000 | 92 |
+| gha | C2 | 1.000 | 3 |
+| kha | C1 | 0.000 | 21 |
+| kha | C4 | 0.000 | 1 |
+
 Canonical vs non-canonical items:
 
 | items | mean | median | count |

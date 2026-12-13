@@ -224,7 +224,20 @@ Disagreement by stimulus-similarity band:
 
 SAGT encodes the question and the stimulus separately, lets the question attend to the stimulus, and adds the attended stimulus summary through a learned scalar gate g ∈ (0, 1). The gate is therefore a per-item, model-internal estimate of how much the stimulus is needed.
 
-> *Not yet available — run `python -m modeling.m11_stimulus_aware_gated_transformer.train` to produce the gate analysis.*
+![SAGT gate per item](../../../modeling/m11_stimulus_aware_gated_transformer/report/figures/gate_distribution.png)
+
+Gate by slot:
+
+| slot | mean | 50% | std |
+|---|---|---|---|
+| ka | 0.000 | 0.000 | 0.000 |
+| kha | 0.003 | 0.003 | 0.001 |
+| ga | 0.002 | 0.000 | 0.033 |
+| gha | 0.996 | 0.996 | 0.001 |
+
+**Reading.** The gate is effectively binary and is set by the slot alone: it is open (g ≈ 0.996) for gha (ঘ) and shut (g < 0.01) for the other slots. It does not follow the true level: the 3 ঘ items whose true level is not C4 still get an open gate and the 1 non-ঘ item(s) whose true level is C4 get a shut gate. In other words SAGT learned to use the stimulus only where the template puts the highest-order question (ঘ), and the slot embedding, not the content of the stimulus, decides that. The positive correlation with word overlap (r = 0.217) and the higher mean gate for questions that cite the stimulus are both carried by ঘ, whose questions overlap most with the stimulus; they are not evidence of an item-level stimulus judgement.
+
+See [`modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md`](../../../modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md) §5 for the full tables and attention examples.
 
 ## 9. Answers
 
@@ -234,6 +247,7 @@ SAGT encodes the question and the stimulus separately, lets the question attend 
 2. In the Shapley decomposition of usable information the stimulus receives **5.6%** of H(Y), versus 36.6% for the slot, 52.3% for the question (form + wording) and 1.3% for subject/class/source metadata; restricted to the variable slots খ/গ, stimulus 7.5% vs metadata 5.9%.
 3. Given the slot and the question, the stimulus adds 0.0075 bits (95% CI 0.0018 to 0.0126) = **0.38% of H(Y) — negligible**.
 4. In the natural experiment, the same question under a different stimulus gets a different label in 3.5% of pairs, with no dose-response on stimulus dissimilarity (p = 0.47).
+5. The proposed SAGT, which can decide per item how much stimulus evidence to admit, learned a slot switch instead: its gate is open (g ≈ 0.996) for every gha (ঘ) item and shut for every other slot, whatever the true level.
 
 **Answer (Q1).** The cognitive level is determined almost entirely by *what the question asks* — the slot in the creative-question template and the question-type cue (কী / কে → C1, বলতে কী বোঝ → C2, উদ্দীপকের … ব্যাখ্যা করো → C3, মূল্যায়ন করো / তুমি কি একমত → C4). Once the slot and the question are known, the stimulus content adds 0.38% of the label entropy — a **negligible** effect. Even in slot গ, where items do depart from the template (C2 instead of C3), neither the question type (4.9% of the remaining entropy) nor an explicit reference to the scenario (3.0%) explains the departure; the subject explains 32.3%. The residual variation is a subject-specific annotation convention (most visibly in Bangladesh & Global Studies and Business), not an effect of the stimulus.
 

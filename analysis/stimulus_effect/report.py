@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from analysis.stimulus_effect.common import FIGS, OUT, TABLES
-from utils.constants import SLOTS, SUBJECT_ORDER
+from utils.constants import SLOT_DISPLAY, SLOTS, SUBJECT_ORDER
 from utils.io import get_logger, md_table
 from utils.paths import MODELING_DIR
 
@@ -408,11 +408,49 @@ def sec_gate(ctx):
     if g is None:
         return out + pending("gate analysis", "python -m modeling.m11_stimulus_aware_gated_transformer.train")
     t = pd.DataFrame(g["gate_by_slot"]).reindex(SLOTS)
-    out += ["Gate by slot:", "", md_table(t.reset_index().rename(columns={"index": "slot"}), ".3f"), "",
-            f"Correlation between gate and question–stimulus word overlap: r = {g['gate_overlap_corr']:.3f}.", "",
+    rel = "../../../modeling/m11_stimulus_aware_gated_transformer/report"
+    out += [f"![SAGT gate per item]({rel}/figures/gate_distribution.png)", "",
+            "Gate by slot:", "", md_table(t.reset_index().rename(columns={"index": "slot"}), ".3f"), ""]
+    means = t["mean"]
+    switch = bool(((means < 0.05) | (means > 0.95)).all())
+    open_slots = [SLOT_DISPLAY[s] for s in SLOTS if means[s] > 0.5]
+    nc = pd.DataFrame(g.get("noncanonical_open_rate", []))
+    if switch:
+        txt = (f"**Reading.** The gate is effectively binary and is set by the slot alone: it is open (mean g ≈ "
+               f"{means[means > 0.5].mean():.3f}) for {', '.join(open_slots) or 'no slot'} and shut (mean g < 0.01) "
+               "for the other slots. ")
+        if len(nc):
+            mis = nc[(nc["slot"] == "gha") & (nc["label"] != "C4")]
+            shut = nc[(nc["slot"] != "gha") & (nc["label"] == "C4")]
+            txt += ("It does not follow the true level: ")
+            if len(mis):
+                txt += (f"the {int(mis['count'].sum())} ঘ items whose true level is not C4 still get an open gate")
+            if len(shut):
+                txt += (f"{' and ' if len(mis) else ''}the {int(shut['count'].sum())} non-ঘ item(s) whose true level "
+                        "is C4 get a shut gate")
+            txt += ". "
+        txt += ("In other words SAGT learned to use the stimulus only where the template puts the highest-order "
+                "question (ঘ), and the slot embedding, not the content of the stimulus, decides that. ")
+        sp = pd.DataFrame(g["slot_profile"]) if "slot_profile" in g else None
+        if sp is not None and {"ga", "gha"} <= set(sp.index):
+            txt += (f"গ questions cite the stimulus as often as ঘ questions ({100 * sp.loc['ga', 'q_refers_stimulus']:.1f}% "
+                    f"vs {100 * sp.loc['gha', 'q_refers_stimulus']:.1f}%) and share as many of its words (overlap "
+                    f"{sp.loc['ga', 'qs_overlap_ratio']:.3f} vs {sp.loc['gha', 'qs_overlap_ratio']:.3f}), yet their gate "
+                    "stays shut. ")
+        if "gha_indicator_overlap_corr" in g:
+            txt += (f"The gate's correlation with word overlap (r = {g['gate_overlap_corr']:.3f}) is what the ঘ-slot "
+                    f"indicator alone produces (r = {g['gha_indicator_overlap_corr']:.3f}), so it is not evidence of "
+                    "an item-level judgement about the stimulus.")
+        else:
+            txt += (f"Its correlation with word overlap (r = {g['gate_overlap_corr']:.3f}) comes from the slot, not "
+                    "from an item-level judgement about the stimulus.")
+        ctx["gate_switch"] = {"open_slots": open_slots, "open_mean": float(means[means > 0.5].mean()) if open_slots else None}
+    else:
+        txt = (f"**Reading.** The gate varies within slots; its correlation with question–stimulus word overlap is "
+               f"r = {g['gate_overlap_corr']:.3f}.")
+    out += [txt, "",
             "See [`modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md`]"
-            "(../../../modeling/m11_stimulus_aware_gated_transformer/report/REPORT.md) §5 for the distribution plot "
-            "and attention examples.", ""]
+            f"({rel}/REPORT.md) §5 for the full tables and attention examples.", ""]
     ctx["gate"] = g
     return out
 
@@ -452,6 +490,11 @@ def sec_answers(ctx):
         pts.append(f"In the natural experiment, the same question under a different stimulus gets a different "
                    f"label in {100 * mp['disagreement_rate']:.1f}% of pairs, with no dose-response on stimulus "
                    f"dissimilarity (p = {mp['logit_disagree_on_stim_dissimilarity']['p_value']:.2f}).")
+    if ctx.get("gate_switch") and ctx["gate_switch"]["open_slots"]:
+        gs = ctx["gate_switch"]
+        pts.append(f"The proposed SAGT, which can decide per item how much stimulus evidence to admit, learned a "
+                   f"slot switch instead: its gate is open (g ≈ {gs['open_mean']:.3f}) for every "
+                   f"{'/'.join(gs['open_slots'])} item and shut for every other slot, whatever the true level.")
     q1 += [f"{i + 1}. {p}" for i, p in enumerate(pts)] + [""]
     ans = ["**Answer (Q1).** The cognitive level is determined almost entirely by *what the question asks* — the "
            "slot in the creative-question template and the question-type cue (কী / কে → C1, বলতে কী বোঝ → C2, "
