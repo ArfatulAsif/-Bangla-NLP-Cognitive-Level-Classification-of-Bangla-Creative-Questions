@@ -4,10 +4,10 @@
 
 Bangladesh's NCTB examinations use **সৃজনশীল প্রশ্ন (creative questions)**: an **উদ্দীপক (stimulus)** —
 a scenario, passage, poem or table  followed by four sub-questions **ক খ গ ঘ** that are meant to test the
-Bloom levels **C1 knowledge, C2 comprehension, C3 application and C4 higher-order skills**. This repository
+Bloom levels **C1 knowledge,C2 comprehension, C3 application and C4 higher-order skills**. This repository
 contains the complete research pipeline for classifying every sub-question into C1–C4 automatically. It
 covers the dataset, the Bangla text preprocessing, eleven models from rules to transformers, a proposed
-stimulus-aware model, and a dedicated study of **whether and how the cognitive level depends on the
+stimulus-aware model,and a dedicated study of **whether and how the cognitive level depends on the
 stimulus**.
 
 > Refined from the original proposal title *“A Domain-Specific Dataset and Transformer Framework for Cognitive
