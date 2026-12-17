@@ -2,17 +2,17 @@
 
 ### A Multi-Subject Benchmark and Stimulus-Aware Transformers for Bloom-Level Classification of Bangla Creative (Srijonshil) Questions
 
-Bangladesh's NCTB examinations use **সৃজনশীল প্রশ্ন (creative questions)**: an **উদ্দীপক (stimulus)** —
+Bangladesh's NCTB examinations use **সৃজনশীল প্রশ্ন (creative questions)**: an **উদ্দীপক (stimulus)** 
 a scenario, passage, poem or table  followed by four sub-questions **ক খ গ ঘ** that are meant to test the
-Bloom levels **C1 knowledge,C2 comprehension, C3 application and C4 higher-order skills**. This repository
-contains the complete research pipeline for classifying every sub-question into C1–C4 automatically. It
-covers the dataset, the Bangla text preprocessing, eleven models from rules to transformers, a proposed
+Bloom levels **C1 knowledge,C2 comprehension, C3 application and C4 higher-order skills**.This repository
+contains the complete research pipeline for classifying every sub-question into C1–C4 automatically.It
+covers the dataset,the Bangla text preprocessing,eleven models from rules to transformers, a proposed
 stimulus-aware model,and a dedicated study of **whether and how the cognitive level depends on the
 stimulus**.
 
 > Refined from the original proposal title *“A Domain-Specific Dataset and Transformer Framework for Cognitive
 > Level Classification of Bangla Srijonshil Questions”*: the data showed that the most important open question
-> is the role of the উদ্দীপক, so it is now part of the title and of the research questions (RQ4, RQ5).
+> is the role of the উদ্দীপক,so it is now part of the title and of the research questions (RQ4, RQ5).
 
 ## Research questions
 
@@ -27,7 +27,7 @@ stimulus**.
 ## Key findings
 
 * **The question decides the level, not the stimulus.** Once the sub-question and its slot (ক/খ/গ/ঘ) are
-  known, the উদ্দীপক adds **0.38 % of the label uncertainty** (V-usable information, 95 % CI 0.09–0.63 %). It
+  known, the উদ্দীপক adds **0.38 % of the label uncertainty** (V-usable information, 95 % CI 0.09–0.63 %).It
   improves no model significantly, and a random stimulus from the same subject works as well overall.
 * **Humans agree.** The same question under a different stimulus of the same subject keeps its label in
   **97.8 %** of 1,446 matched pairs, and how different the two stimuli are makes no difference (p = 0.47).
@@ -36,7 +36,7 @@ stimulus**.
   convention (for example, গ items phrased *ব্যাখ্যা করো* are C2 in 41–46 % of BGS items, almost never
   elsewhere), not the stimulus content.
 * **Models.** From the question alone **BanglaBERT** is best (0.939 macro-F1). With slot and stimulus all ten
-  trained models reach 0.967–0.973, only about one point above the slot template alone (0.962). The informative
+  trained models reach 0.967–0.973, only about one point above the slot template alone (0.962).The informative
   measure is accuracy on the 3.8 % of items that break the template: BanglaBERT recovers 57 %, classical
   models 23–33 %.
 * **The proposed stimulus-gated model (SAGT)** matches the best transformers (0.971), and its gate shows what
